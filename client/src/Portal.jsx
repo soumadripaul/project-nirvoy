@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { FiAlertTriangle, FiArrowLeft, FiArrowRight, FiBarChart2, FiBookOpen, FiEye, FiEyeOff, FiFileText, FiGrid, FiLock, FiSearch, FiShield, FiZap } from 'react-icons/fi'
+import { FiAlertTriangle, FiArrowRight, FiBarChart2, FiBookOpen, FiEye, FiEyeOff, FiFileText, FiGrid, FiLock, FiSearch, FiShield, FiZap } from 'react-icons/fi'
 import { Toaster } from 'react-hot-toast'
 import ClearSightApp from './App'
 import JusticeLedgerPage from './pages/JusticeLedgerPage'
@@ -64,7 +64,7 @@ function NirvoyBrand({ dark = false }) {
 function GlobalHeader({ currentRoute }) {
   return <header className="global-header">
     <NirvoyBrand dark />
-    <nav className="global-header-nav">
+    <nav className="global-header-nav" aria-label="Primary navigation">
       <button onClick={() => goTo('')} className={currentRoute === 'home' || currentRoute === '' ? 'active' : ''}>Home</button>
       <button onClick={() => goTo('shadowstrike')} className={currentRoute === 'shadowstrike' ? 'active' : ''}>Strike</button>
       <button onClick={() => goTo('clearsight')} className={currentRoute === 'clearsight' ? 'active' : ''}>Sight</button>
@@ -95,7 +95,7 @@ function GlobalFooterNav({ currentRoute }) {
     }
   }, [])
 
-  return <nav className={`global-footer-nav ${isScrolling ? 'scrolling' : ''}`} aria-label="Nirvoy navigation">
+  return <nav className={`global-footer-nav ${isScrolling ? 'scrolling' : ''}`} aria-label="Mission navigation">
     <button onClick={() => goTo('')} className={currentRoute === 'home' || currentRoute === '' ? 'active' : ''}><FiGrid /> Home</button>
     <button onClick={() => goTo('shadowstrike')} className={currentRoute === 'shadowstrike' ? 'active' : ''}><FiEyeOff /> Strike</button>
     <button onClick={() => goTo('clearsight')} className={currentRoute === 'clearsight' ? 'active' : ''}><FiEye /> Sight</button>

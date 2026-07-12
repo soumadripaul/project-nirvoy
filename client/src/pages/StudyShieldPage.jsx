@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
-  FiAlertCircle, FiArrowLeft, FiBookOpen, FiCalendar, FiCheck, FiCheckCircle,
+  FiAlertCircle, FiBookOpen, FiCalendar, FiCheck, FiCheckCircle,
   FiChevronDown, FiClock, FiCode, FiDatabase, FiDownload,
   FiFileText, FiRefreshCw, FiSearch, FiShield, FiTarget, FiTrendingUp, FiXCircle, FiZap,
 } from 'react-icons/fi'
@@ -78,7 +78,7 @@ function Trace({ analysis }) {
   return <section className="ss-trace"><div className="ss-page-title"><div><span className="ss-kicker">RETRIEVAL TRANSPARENCY</span><h1>See what the model searched.</h1><p>Inspect the vector candidates used for every acceptance or rejection decision.</p></div><button onClick={() => navigator.clipboard?.writeText(JSON.stringify(analysis, null, 2)).then(() => toast.success('Structured JSON copied'))}><FiCode /> Copy analysis JSON</button></div><div className="ss-trace-meta"><span>Embedding space <b>{analysis.metadata.embeddingDimensions}D</b></span><span>Materials <b>{analysis.metadata.materialsIngested}</b></span><span>Chunks <b>{analysis.metadata.chunksSearched}</b></span><span>Schema <b>{analysis.schemaVersion}</b></span></div><div className="ss-trace-list">{analysis.retrievalTrace.map((trace, index) => <article key={`${trace.topic}-${index}`}><header><span>{String(index + 1).padStart(2, '0')}</span><div><b>{trace.topic}</b><small>Query tokens: {trace.queryTokens.join(' · ') || 'none'}</small></div></header>{trace.candidates.map((candidate) => <div className="ss-candidate" key={candidate.chunkId}><span>{candidate.chunkId}</span><p>{candidate.source}</p><i><b style={{ width: `${candidate.score}%` }} /></i><strong>{candidate.score}%</strong></div>)}</article>)}</div></section>
 }
 
-export default function StudyShieldPage({ onHome }) {
+export default function StudyShieldPage() {
   const [view, setView] = useState('build'); const [curricula, setCurricula] = useState([]); const [analysis, setAnalysis] = useState(null); const [plan, setPlan] = useState(null); const [loading, setLoading] = useState(false); const [planning, setPlanning] = useState(false)
   const [form, setForm] = useState({ syllabus: sampleSyllabus, textbook: sampleTextbook, questions: sampleQuestions, curriculumId: 'nctb-science-8-2026', startDate: day(0), testDate: day(14), minutes: 75, startTime: '18:00', weakTopics: 'osmosis, inherited traits' })
   useEffect(() => { api.get('/studyshield/curricula').then(({ data }) => setCurricula(data)).catch(() => toast.error('Could not load curriculum versions')) }, [])

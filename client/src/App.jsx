@@ -1,11 +1,10 @@
 import { useMemo, useRef, useState } from 'react'
 import {
-  FiAlertTriangle, FiArrowDown, FiCheck, FiChevronDown, FiDownload, FiEye,
+  FiAlertTriangle, FiArrowDown, FiCheck, FiDownload, FiEye,
   FiGrid, FiHeadphones, FiHelpCircle, FiInfo, FiLock, FiMove,
   FiPlus, FiRefreshCw, FiSave, FiSettings, FiSliders,
   FiTrash2, FiUpload, FiUsers, FiX, FiZap,
 } from 'react-icons/fi'
-import { FaCheckCircle, FaExclamationCircle } from 'react-icons/fa'
 import SecondaryNavbar from './components/SecondaryNavbar'
 import './App.css'
 

@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react'
 import {
-  FiAlertCircle, FiArrowLeft, FiBookOpen, FiCheck, FiChevronRight, FiClock,
+  FiAlertCircle, FiBookOpen, FiCheck, FiChevronRight, FiClock,
   FiCopy, FiDatabase, FiFilePlus, FiFileText, FiLink, FiRefreshCw, FiSearch,
-  FiShare2, FiShield, FiX, FiZap,
+  FiShare2, FiX, FiZap,
 } from 'react-icons/fi'
 import toast from 'react-hot-toast'
 import api from '../services/api'
@@ -62,7 +62,7 @@ function AdminIngest({ onClose }) {
   </form></div>
 }
 
-function TruthLensPage({ onHome, sharedToken = '' }) {
+function TruthLensPage({ sharedToken = '' }) {
   const [claim, setClaim] = useState('')
   const [result, setResult] = useState(null)
   const [history, setHistory] = useState([])

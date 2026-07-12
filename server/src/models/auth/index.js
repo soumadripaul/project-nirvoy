@@ -12,12 +12,14 @@ userSchema.index({ email: 1 }, { unique: true })
 
 const identitySchema = new Schema({
   rollHash: { type: String, required: true, select: false }, rollFingerprint: { ...hash(), select: false },
+  secretRollFingerprint: { ...hash(false), select: false }, privateAccessCodeHash: { type: String, select: false },
   encryptedRollReference: { type: String, select: false }, classCode: { type: String, required: true, trim: true, uppercase: true },
   department: { type: String, required: true, trim: true, uppercase: true }, academicSession: { type: String, required: true, trim: true },
   eligibilityStatus: { type: String, enum: ['ELIGIBLE', 'INELIGIBLE', 'SUSPENDED'], default: 'ELIGIBLE' },
   credentialVersion: { type: Number, default: 1, min: 1 }, isRevoked: { type: Boolean, default: false }, lastCredentialIssuedAt: Date,
 }, options('student_identity_mappings'))
 identitySchema.index({ rollFingerprint: 1, classCode: 1, academicSession: 1 }, { unique: true })
+identitySchema.index({ secretRollFingerprint: 1 }, { unique: true, sparse: true })
 
 const refreshTokenSchema = new Schema({
   userId: objectId('User', true), tokenHash: { ...hash(), select: false }, deviceInfo: { type: String, maxlength: 500 }, ipHash: hash(false),
