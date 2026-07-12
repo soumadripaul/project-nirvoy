@@ -1,0 +1,23 @@
+const express = require('express')
+const { getDashboard } = require('../controllers/dashboardController')
+const { getHealth } = require('../controllers/healthController')
+const authRoutes = require('./authRoutes')
+const complaintRoutes = require('./complaintRoutes')
+const evidenceRoutes = require('./evidenceRoutes')
+const verifierRoutes = require('./verifierRoutes')
+const ledgerRoutes = require('./ledgerRoutes')
+const rescueRoutes = require('./rescueRoutes')
+const truthLensRoutes = require('./truthLensRoutes')
+
+const router = express.Router()
+router.use('/auth', authRoutes)
+router.get('/dashboard', getDashboard)
+router.use('/complaints', complaintRoutes)
+router.use('/verifier', verifierRoutes)
+router.use('/evidence', evidenceRoutes)
+router.use('/ledger', ledgerRoutes)
+router.use('/rescue', rescueRoutes)
+router.use('/truthlens', truthLensRoutes)
+router.get('/health', getHealth)
+
+module.exports = router
