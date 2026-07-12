@@ -1,14 +1,13 @@
-require('dotenv').config()
-const app = require('./src/app')
-const { port } = require('./src/config')
-const http = require('http')
-const attachRescueSocket = require('./src/realtime/rescueSocket')
+const express = require("express");
+require("dotenv").config();
 
-const server = http.createServer(app)
-attachRescueSocket(server, app)
+const connectDB = require("./config/db");
 
-if (require.main === module) {
-  server.listen(port, () => console.log(`Nirvoy API + RescueFlare socket listening on http://localhost:${port}`))
-}
+const app = express();
 
-module.exports = app
+connectDB();
+
+app.listen(5000, () => {
+  console.log("Server is running on port 5000");
+});
+
