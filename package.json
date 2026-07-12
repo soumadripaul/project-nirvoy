@@ -2,6 +2,12 @@
   "name": "project-nirvoy-root",
   "version": "1.0.0",
   "private": true,
+  "scripts": {
+    "dev": "node scripts/dev.js",
+    "dev:server": "npm run dev --workspace server",
+    "dev:client": "npm run dev --workspace client",
+    "test": "npm test --workspace server && npm run lint --workspace client && npm run build --workspace client"
+  },
   "workspaces": [
     "client",
     "server"

@@ -1,0 +1,1 @@
+module.exports = Object.freeze(['SHADOW_STRIKE', 'CLEAR_SIGHT', 'STUDY_SHIELD', 'JUSTICE_LEDGER', 'RESCUE_FLARE', 'TRUTH_LENS', 'AUTH', 'SYSTEM'])

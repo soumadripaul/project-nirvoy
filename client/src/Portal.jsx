@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { FiAlertTriangle, FiArrowLeft, FiArrowRight, FiBarChart2, FiEye, FiEyeOff, FiFileText, FiGrid, FiLock, FiSearch, FiShield, FiZap } from 'react-icons/fi'
+import { FiAlertTriangle, FiArrowLeft, FiArrowRight, FiBarChart2, FiBookOpen, FiEye, FiEyeOff, FiFileText, FiGrid, FiLock, FiSearch, FiShield, FiZap } from 'react-icons/fi'
 import { Toaster } from 'react-hot-toast'
 import ClearSightApp from './App'
 import JusticeLedgerPage from './pages/JusticeLedgerPage'
@@ -8,11 +8,17 @@ import PrivacyPage from './pages/PrivacyPage'
 import ReportPage from './pages/ReportPage'
 import TrackingPage from './pages/TrackingPage'
 import TruthLensPage from './pages/TruthLensPage'
+import StudyShieldPage from './pages/StudyShieldPage'
 import RescueFlare from './rescue/RescueFlare'
 import api, { clearStudentToken, setStudentToken } from './services/api'
 import './Portal.css'
 
 const missions = [
+  {
+    id: 'studyshield', number: '03', eyebrow: 'Evidence-backed study planning', name: 'StudyShield AI',
+    description: 'Cross-check a syllabus against official chapters and past questions, then build an approved exam countdown.',
+    action: 'Shield my study time', icon: FiBookOpen, accent: 'study', tags: ['Contextual RAG', 'Smart schedule'],
+  },
   {
     id: 'shadowstrike', number: '01', eyebrow: 'Anonymous accountability', name: 'ShadowStrike',
     description: 'Report classroom injustice through an identity-detached, encrypted channel.',
@@ -56,7 +62,7 @@ function NirvoyBrand({ dark = false }) {
 
 function MissionControl() {
   return <div className="mission-control">
-    <header className="home-header"><NirvoyBrand /><div className="online"><i /> 5 MISSIONS ONLINE</div></header>
+    <header className="home-header"><NirvoyBrand /><div className="online"><i /> 6 MISSIONS ONLINE</div></header>
     <main className="home-main">
       <section className="home-hero">
         <div className="hero-copy"><p><FiZap /> CLASSROOM JUSTICE INFRASTRUCTURE</p><h1>Protection is stronger<br />when every signal <em>connects.</em></h1><span>Nirvoy links private reporting, accessible classroom planning, collective evidence, and immediate school response into one student-first safety system.</span></div>
@@ -130,10 +136,12 @@ function TruthLensModule() {
   return <TruthLensPage onHome={() => goTo()} sharedToken={parts[1] === 'share' ? parts[2] : ''} />
 }
 
+function StudyShieldModule() { return <StudyShieldPage onHome={() => goTo()} /> }
+
 function Portal() {
   const [route, setRoute] = useState(currentRoute)
   useEffect(() => { const update = () => { setRoute(currentRoute()); window.scrollTo(0, 0) }; window.addEventListener('hashchange', update); if (!window.location.hash) window.location.hash = '/'; return () => window.removeEventListener('hashchange', update) }, [])
-  return <><Toaster position="top-center" />{route === 'shadowstrike' ? <ShadowStrikeModule /> : route === 'clearsight' ? <ClearSightModule /> : route === 'ledger' ? <LedgerModule /> : route === 'rescueflare' ? <RescueFlareModule /> : route === 'truthlens' ? <TruthLensModule /> : <MissionControl />}</>
+  return <><Toaster position="top-center" />{route === 'shadowstrike' ? <ShadowStrikeModule /> : route === 'clearsight' ? <ClearSightModule /> : route === 'studyshield' ? <StudyShieldModule /> : route === 'ledger' ? <LedgerModule /> : route === 'rescueflare' ? <RescueFlareModule /> : route === 'truthlens' ? <TruthLensModule /> : <MissionControl />}</>
 }
 
 export default Portal

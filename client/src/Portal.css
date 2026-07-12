@@ -127,6 +127,8 @@
 .mission-card.rescue .tag-row span:before{background:#ef3c32}
 .mission-card.truth .card-top i{background:#172c49;color:#ffc94a}
 .mission-card.truth .tag-row span:before{background:#e1a928}
+.mission-card.study .card-top i{background:#e9efff;color:#3157d5}
+.mission-card.study .tag-row span:before{background:#3157d5}
 .sat-four{transform:translate(118px,112px);color:#ef3c32}
 .rescueflare-module{min-height:100vh;position:relative}
 .rescue-home{position:fixed;right:24px;bottom:24px;z-index:70;border:1px solid rgba(255,255,255,.18);background:#071728;color:white;border-radius:12px;padding:12px 16px;font-size:10px;font-weight:800;box-shadow:0 12px 32px rgba(7,23,40,.28);display:flex;align-items:center;gap:7px}

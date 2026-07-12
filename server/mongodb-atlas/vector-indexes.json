@@ -1,0 +1,30 @@
+{
+  "dimensionsEnvironmentVariable": "EMBEDDING_DIMENSIONS",
+  "defaultDimensions": 768,
+  "indexes": [
+    {
+      "name": "studyshield_document_chunks_vector",
+      "collection": "document_chunks",
+      "definition": {
+        "fields": [
+          { "type": "vector", "path": "embedding", "numDimensions": 768, "similarity": "cosine" },
+          { "type": "filter", "path": "curriculumId" },
+          { "type": "filter", "path": "sourceDocumentType" },
+          { "type": "filter", "path": "embeddingVersion" }
+        ]
+      }
+    },
+    {
+      "name": "truthlens_rulebook_chunks_vector",
+      "collection": "document_chunks",
+      "definition": {
+        "fields": [
+          { "type": "vector", "path": "embedding", "numDimensions": 768, "similarity": "cosine" },
+          { "type": "filter", "path": "rulebookId" },
+          { "type": "filter", "path": "sourceDocumentType" },
+          { "type": "filter", "path": "embeddingVersion" }
+        ]
+      }
+    }
+  ]
+}

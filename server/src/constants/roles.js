@@ -1,0 +1,1 @@
+module.exports = Object.freeze(['SUPER_ADMIN', 'ADMIN', 'REVIEWER', 'RASHID_SIR', 'CAPTAIN_BILTU', 'CAPTAIN_MILTU', 'TEACHER', 'STUDENT'])

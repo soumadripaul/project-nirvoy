@@ -6,7 +6,7 @@ const errorHandler = require('./middleware/errorHandler')
 const app = express()
 
 app.use(cors({ origin: true, credentials: true }))
-app.use(express.json({ limit: '32kb' }))
+app.use(express.json({ limit: '1mb' }))
 app.use('/api', apiRouter)
 app.use(errorHandler)
 
