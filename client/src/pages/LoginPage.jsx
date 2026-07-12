@@ -27,7 +27,7 @@ function LoginPage({ onLogin }) {
       <section className="login-intro">
         <Brand />
         <div className="shadow-rings" aria-hidden="true"><i /><i /><i /></div>
-        <div className="eyebrow"><span /> Mission 01 · ShadowStrike</div>
+
         <h1>Your voice.<br />Zero trace.</h1>
         <p>A protected channel for reporting classroom injustice. Your identity is verified, then permanently separated from your report.</p>
         <div className="trust-row"><FiShield /><span><b>One-way anonymity</b>No teacher, captain, or admin can identify a reporter.</span></div>
@@ -46,12 +46,7 @@ function LoginPage({ onLogin }) {
             <details><summary>Demo access</summary><code>221001 · NIRVOY-01</code></details>
           </form>
         </div>
-        <nav className="mission-dock" aria-label="Nirvoy missions">
-          <button onClick={() => { window.location.hash = '/' }}><FiHome /> Home</button>
-          <button className="active"><FiEyeOff /> Strike</button>
-          <button onClick={() => { window.location.hash = '/clearsight' }}><FiEye /> Sight</button>
-          <button onClick={() => { window.location.hash = '/ledger' }}><FiBarChart2 /> Ledger</button>
-        </nav>
+
       </section>
     </main>
   )

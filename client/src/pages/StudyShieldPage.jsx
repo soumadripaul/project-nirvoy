@@ -6,6 +6,7 @@ import {
 } from 'react-icons/fi'
 import toast from 'react-hot-toast'
 import api from '../services/api'
+import SecondaryNavbar from '../components/SecondaryNavbar'
 import './StudyShieldPage.css'
 
 const day = (offset) => { const value = new Date(); value.setDate(value.getDate() + offset); return value.toISOString().slice(0, 10) }
@@ -21,9 +22,21 @@ const sampleQuestions = `2025: Compare diffusion and osmosis. Explain osmosis us
 2024: Describe inherited and acquired traits. Compare diffusion and osmosis.
 2023: Construct a classification key for five organisms.`
 
-function Header({ onHome, view, setView, analysis, plan }) {
-  return <><header className="ss-header"><button className="ss-brand" onClick={onHome}><span><FiShield /></span><strong>NIRVOY<small>PROTOCOL</small></strong></button><button className="ss-home" onClick={onHome}><FiArrowLeft /> All missions</button><div className="ss-online"><i /> STUDY ENGINE ONLINE</div></header>
-    <div className="ss-toolbar"><div><span>MISSION 03 · ACADEMIC DEFENSE</span><b><FiBookOpen /> StudyShield AI <em>evidence-backed exam planning</em></b></div><nav><button className={view === 'build' ? 'active' : ''} onClick={() => setView('build')}><FiFileText /> Analyze</button><button disabled={!analysis} className={view === 'review' ? 'active' : ''} onClick={() => setView('review')}><FiSearch /> Topic review {analysis && <span>{analysis.acceptedTopics.length + analysis.rejectedTopics.length}</span>}</button><button disabled={!plan} className={view === 'plan' ? 'active' : ''} onClick={() => setView('plan')}><FiCalendar /> Study plan</button><button disabled={!analysis} className={view === 'trace' ? 'active' : ''} onClick={() => setView('trace')}><FiDatabase /> Retrieval trace</button></nav></div></>
+function Header({ view, setView, analysis, plan }) {
+  return <SecondaryNavbar 
+    icon={FiBookOpen} 
+    theme="study" 
+    title="StudyShield AI" 
+    subtitle="EVIDENCE-BACKED EXAM PLANNING" 
+    actions={
+      <nav>
+        <button className={view === 'build' ? 'active' : ''} onClick={() => setView('build')}><FiFileText /> Analyze</button>
+        <button disabled={!analysis} className={view === 'review' ? 'active' : ''} onClick={() => setView('review')}><FiSearch /> Topic review {analysis && <span>{analysis.acceptedTopics.length + analysis.rejectedTopics.length}</span>}</button>
+        <button disabled={!plan} className={view === 'plan' ? 'active' : ''} onClick={() => setView('plan')}><FiCalendar /> Study plan</button>
+        <button disabled={!analysis} className={view === 'trace' ? 'active' : ''} onClick={() => setView('trace')}><FiDatabase /> Retrieval trace</button>
+      </nav>
+    }
+  />
 }
 
 function Source({ citation }) {
@@ -74,5 +87,5 @@ export default function StudyShieldPage({ onHome }) {
   const approve = async () => { try { const { data } = await api.post(`/studyshield/plans/${plan.id}/approve`); setPlan(data); toast.success('Study plan approved and activated') } catch { toast.error('Could not activate the plan') } }
   const update = async (session, status) => { try { const { data } = await api.patch(`/studyshield/plans/${plan.id}/sessions/${session.id}`, { status }); setPlan({ ...data, sessions: [...data.sessions] }); toast.success(status === 'missed' ? 'Missed task moved to the next balanced day' : 'Progress updated') } catch (error) { toast.error(error.response?.data?.error || 'Could not update the session') } }
   const download = async () => { try { const { data } = await api.get(`/studyshield/plans/${plan.id}/calendar`, { responseType: 'blob' }); const url = URL.createObjectURL(data); const anchor = document.createElement('a'); anchor.href = url; anchor.download = `studyshield-${plan.testDate}.ics`; anchor.click(); URL.revokeObjectURL(url) } catch { toast.error('Could not export calendar') } }
-  return <div className="studyshield-page"><Header onHome={onHome} view={view} setView={setView} analysis={analysis} plan={plan} /><main className="ss-main">{view === 'build' && <Setup curricula={curricula} form={form} setForm={setForm} analyze={runAnalysis} loading={loading} />}{view === 'review' && analysis && <Review analysis={analysis} onPlan={buildPlan} planning={planning} />}{view === 'plan' && plan && <Plan plan={plan} approve={approve} update={update} download={download} />}{view === 'trace' && analysis && <Trace analysis={analysis} />}</main></div>
+  return <div className="studyshield-page"><Header view={view} setView={setView} analysis={analysis} plan={plan} /><main className="ss-main">{view === 'build' && <Setup curricula={curricula} form={form} setForm={setForm} analyze={runAnalysis} loading={loading} />}{view === 'review' && analysis && <Review analysis={analysis} onPlan={buildPlan} planning={planning} />}{view === 'plan' && plan && <Plan plan={plan} approve={approve} update={update} download={download} />}{view === 'trace' && analysis && <Trace analysis={analysis} />}</main></div>
 }

@@ -4,6 +4,7 @@ import {
   FiClock, FiFileText, FiMapPin, FiRadio, FiRefreshCw, FiShield, FiVolume2,
   FiX, FiZap,
 } from 'react-icons/fi'
+import SecondaryNavbar from '../components/SecondaryNavbar'
 import api from '../services/api'
 import { getQueuedAlerts, queueAlert, removeQueuedAlert } from './outbox'
 import './RescueFlare.css'
@@ -167,11 +168,27 @@ export default function RescueFlare() {
   const resolved = useMemo(() => incidents.filter((item) => item.status === 'resolved'), [incidents])
 
   return <div className="rf-app">
-    <header className="rf-header">
-      <a className="rf-brand" href="#top"><span><FiZap /></span><div><b>RescueFlare</b><small>NIRVOY SCHOOL RESPONSE</small></div></a>
-      <div className="internal-note"><FiShield /> Internal school response system <b>· Not emergency services</b></div>
-      <div className="header-actions"><button className={`sound-toggle ${sound ? 'on' : ''}`} onClick={() => { setSound(!sound); if (!sound) beep() }} aria-label="Toggle alert sound"><FiVolume2 /></button><StatusPill online={online} socketState={socketState} queued={queued} /><div className="captain-select"><span className="captain-avatar">{captain[0]}</span><label>CAPTAIN<select value={captain} onChange={(e) => setCaptain(e.target.value)}>{CAPTAINS.map((name) => <option key={name}>{name}</option>)}</select></label><FiChevronDown /></div></div>
-    </header>
+    <SecondaryNavbar 
+      icon={FiZap} 
+      theme="rescue" 
+      title="RescueFlare" 
+      subtitle="NIRVOY SCHOOL RESPONSE" 
+      actions={
+        <>
+          <button className={`sound-toggle ${sound ? 'on' : ''}`} onClick={() => { setSound(!sound); if (!sound) beep() }} aria-label="Toggle alert sound"><FiVolume2 /></button>
+          <StatusPill online={online} socketState={socketState} queued={queued} />
+          <div className="captain-select">
+            <span className="captain-avatar">{captain[0]}</span>
+            <label>CAPTAIN
+              <select value={captain} onChange={(e) => setCaptain(e.target.value)}>
+                {CAPTAINS.map((name) => <option key={name}>{name}</option>)}
+              </select>
+            </label>
+            <FiChevronDown />
+          </div>
+        </>
+      }
+    />
 
     <main id="top">
       <section className="rf-hero">

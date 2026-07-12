@@ -6,6 +6,7 @@ import {
 } from 'react-icons/fi'
 import toast from 'react-hot-toast'
 import api from '../services/api'
+import SecondaryNavbar from '../components/SecondaryNavbar'
 import './JusticeLedgerPage.css'
 
 const FALLBACK_CATALOG = { Singara: 180, Samosa: 210, 'Egg roll': 320, Banana: 105, Biscuit: 70, Sandwich: 280, Jhalmuri: 240, 'Lunch box': 650, Other: 200 }
@@ -126,9 +127,26 @@ export default function JusticeLedgerPage({ incidents, catalog = FALLBACK_CATALO
   return <div className="jl-page">
     {showLog && <LogModal catalog={catalog} onClose={() => setShowLog(false)} onCreated={addIncident} />}
     {showSettings && <SettingsModal settings={settings} setSettings={persistSettings} onClose={() => setShowSettings(false)} />}
-    <section className="jl-heading"><div><p className="jl-kicker">MISSION 04 · COLLECTIVE EVIDENCE</p><h1>Small incidents.<br /><em>One undeniable pattern.</em></h1><p>Anonymous entries become aggregate evidence—without ever exposing who reported them.</p></div><button className="jl-log-button" onClick={() => setShowLog(true)}><FiPlus /> Log an incident</button></section>
+    <SecondaryNavbar 
+      icon={FiBarChart2} 
+      theme="ledger" 
+      title="JusticeLedger" 
+      subtitle="COLLECTIVE EVIDENCE" 
+      actions={
+        <>
+          <nav className="jl-tabs">
+            {['overview', 'trends', 'ledger'].map((item) => <button key={item} onClick={() => setTab(item)} className={tab === item ? 'active' : ''}>{item}</button>)}
+          </nav>
+          <div style={{ display: 'flex', gap: '8px' }}>
+            <button onClick={() => setShowSettings(true)}><FiSettings /> Conversion settings</button>
+            <button onClick={downloadReport}><FiDownload /> Evidence report</button>
+            <button onClick={refresh} className={loading ? 'spin' : ''}><FiRefreshCw /></button>
+          </div>
+        </>
+      }
+    />
+    <section className="jl-heading"><div><h1>Small incidents.<br /><em>One undeniable pattern.</em></h1><p>Anonymous entries become aggregate evidence—without ever exposing who reported them.</p></div><button className="jl-log-button" onClick={() => setShowLog(true)}><FiPlus /> Log an incident</button></section>
     <div className="jl-privacy-strip"><span><FiLock /></span><b>Reporter identities are never public</b><p>This ledger contains incident facts only. No names, accounts, or device data are displayed or stored with entries.</p><a onClick={() => setTab('ledger')}>View ledger policy <FiArrowUpRight /></a></div>
-    <div className="jl-controls"><nav>{['overview', 'trends', 'ledger'].map((item) => <button key={item} onClick={() => setTab(item)} className={tab === item ? 'active' : ''}>{item}</button>)}</nav><div><button onClick={() => setShowSettings(true)}><FiSettings /> Conversion settings</button><button onClick={downloadReport}><FiDownload /> Evidence report</button><button onClick={refresh} className={loading ? 'spin' : ''}><FiRefreshCw /></button></div></div>
 
     {tab === 'overview' && <>
       <section className="jl-metrics"><article><span>TOTAL CASH EXTORTED</span><strong>{money(totalCash)}</strong><small className={weeklyChange > 0 ? 'bad' : 'good'}>{weeklyChange > 0 ? <FiArrowUpRight /> : <FiArrowDownRight />} {Math.abs(weeklyChange)}% vs previous week</small></article><article><span>FOOD ITEMS STOLEN</span><strong>{foodItems}</strong><small>{calories.toLocaleString()} estimated kcal consumed</small></article><article><span>KINETIC EXPENDITURE</span><strong>0 <i>kcal</i></strong><small>Model constant · no exertion recorded</small></article><article className="disparity"><span>CALORIC–KINETIC DISPARITY</span><strong>+{calories.toLocaleString()} <i>kcal</i></strong><small>Consumed calories − 0 kinetic calories</small></article></section>
