@@ -24,11 +24,11 @@ const sampleQuestions = `2025: Compare diffusion and osmosis. Explain osmosis us
 2023: Construct a classification key for five organisms.`
 
 function Header({ view, setView, analysis, plan }) {
-  return <SecondaryNavbar 
-    icon={FiBookOpen} 
-    theme="study" 
-    title="StudyShield AI" 
-    subtitle="EVIDENCE-BACKED EXAM PLANNING" 
+  return <SecondaryNavbar
+    icon={FiBookOpen}
+    theme="study"
+    title="StudyShield AI"
+    subtitle="EVIDENCE-BACKED EXAM PLANNING"
     actions={
       <nav>
         <button className={view === 'build' ? 'active' : ''} onClick={() => setView('build')}><FiFileText /> Analyze</button>
