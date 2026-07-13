@@ -9,6 +9,7 @@ const ledgerRoutes = require('./ledgerRoutes')
 const rescueRoutes = require('./rescueRoutes')
 const truthLensRoutes = require('./truthLensRoutes')
 const studyShieldRoutes = require('./studyShieldRoutes')
+const pdfIngestionRoutes = require('./pdfIngestionRoutes')
 
 const router = express.Router()
 router.use('/auth', authRoutes)
@@ -20,6 +21,7 @@ router.use('/ledger', ledgerRoutes)
 router.use('/rescue', rescueRoutes)
 router.use('/truthlens', truthLensRoutes)
 router.use('/studyshield', studyShieldRoutes)
+router.use('/rag', pdfIngestionRoutes)
 router.get('/health', getHealth)
 
 module.exports = router
