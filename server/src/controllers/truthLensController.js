@@ -2,10 +2,38 @@ const { truthLensStore } = require('../lib/truthLensStore')
 const { Complaint } = require('../models/shadowStrike')
 const { FactCheck, RelationalRule } = require('../models/truthLens')
 const { checkClaim } = require('../services/truthLensService')
+const { createAnonymousReporterKey } = require('../services/hashingService')
+const normalizeText = require('../utils/normalizeText')
 
-function check(request, response) {
-  try { return response.status(201).json(checkClaim(request.body.claim)) }
-  catch (error) { return response.status(error.status || 400).json({ error: error.message }) }
+function publicFactCheck(document) {
+  const item = document.toObject ? document.toObject() : document
+  const hasSource = item.result !== 'INSUFFICIENT_EVIDENCE' && item.exactQuotation
+  return {
+    id: String(item._id), claim: item.claim, verdict: item.result, confidence: Math.round(item.confidence * 100),
+    contradictionScore: Math.round((item.contradictionScore || 0) * 100), components: (item.decomposedClaims || []).map((component) => ({ component, matched: hasSource })),
+    confidenceExplanation: item.confidenceExplanation,
+    retrieval: { score: Math.round((item.retrievalScore || 0) * 100), semanticScore: Math.round((item.retrievalScore || 0) * 100), matchType: hasSource ? 'Stored citation' : 'Insufficient evidence' },
+    source: hasSource ? { ruleId: 'ATLAS', title: 'Official rulebook', section: item.sourceSection || 'Referenced section', page: item.sourcePage || 1, version: item.rulebookVersion, effectiveDate: '', quote: item.exactQuotation } : null,
+    escalation: hasSource ? null : item.insufficientEvidenceReason,
+    checkedAt: item.createdAt,
+  }
+}
+
+async function check(request, response, next) {
+  try {
+    const result = checkClaim(request.body.claim)
+    const fact = await FactCheck.create({
+      claim: result.claim, normalizedClaim: normalizeText(result.claim), decomposedClaims: result.components?.map((item) => item.component) || [],
+      result: result.verdict, confidence: result.confidence / 100, confidenceExplanation: result.confidenceExplanation,
+      contradictionScore: result.contradictionScore / 100, retrievalScore: result.retrieval.score / 100,
+      exactQuotation: result.source?.quote, rulebookVersion: result.source?.version || '2026.1', sourceSection: result.source?.section,
+      sourcePage: result.source?.page, insufficientEvidenceReason: result.source ? undefined : result.escalation,
+    })
+    response.status(201).json(publicFactCheck(fact))
+  } catch (error) {
+    if (error.status) return response.status(error.status).json({ error: error.message })
+    next(error)
+  }
 }
 
 async function history(_request, response, next) {
@@ -36,16 +64,10 @@ function shared(request, response) {
   const entry = truthLensStore.shares.get(request.params.token)
   return entry ? response.json(entry) : response.status(404).json({ error: 'Shared validation not found.' })
 }
+
 function ingest(request, response) {
   if (!request.body.text || String(request.body.text).trim().length < 20) return response.status(400).json({ error: 'Rulebook text is too short.' })
-  const ingested = truthLensStore.ingest(request.body)
-  const stored = await require('../services/truthLensRagService').storeChunks(request.body.text, {
-    documentId: `rulebook-${Date.now()}`,
-    title: request.body.title || 'Administrative circular',
-    version: request.body.version || 'custom',
-    effectiveDate: request.body.effectiveDate || new Date().toISOString().slice(0, 10),
-  })
-  return response.status(201).json({ ...ingested, rag: { stored: stored.stored } })
+  return response.status(201).json(truthLensStore.ingest(request.body))
 }
 
 async function attach(request, response, next) {
