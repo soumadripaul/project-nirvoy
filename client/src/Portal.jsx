@@ -1,8 +1,9 @@
 import { useCallback, useEffect, useState } from 'react'
-import { FiAlertTriangle, FiArrowRight, FiBarChart2, FiBookOpen, FiEye, FiEyeOff, FiFileText, FiGrid, FiLock, FiSearch, FiShield, FiZap } from 'react-icons/fi'
+import { FiAlertTriangle, FiArrowRight, FiBarChart2, FiBookOpen, FiEye, FiEyeOff, FiFileText, FiGrid, FiHome, FiLock, FiSearch, FiShield, FiZap } from 'react-icons/fi'
 import { Toaster } from 'react-hot-toast'
 import ClearSightApp from './App'
 import JusticeLedgerPage from './pages/JusticeLedgerPage'
+import DashboardPage from './pages/DashboardPage'
 import LoginPage from './pages/LoginPage'
 import PrivacyPage from './pages/PrivacyPage'
 import ReportPage from './pages/ReportPage'
@@ -47,6 +48,8 @@ const missions = [
   },
 ]
 
+const orderedMissions = [...missions].sort((a, b) => Number(a.number) - Number(b.number))
+
 function goTo(module = '') {
   window.location.hash = module ? `/${module}` : '/'
 }
@@ -76,36 +79,6 @@ function GlobalHeader({ currentRoute }) {
   </header>
 }
 
-function GlobalFooterNav({ currentRoute }) {
-  const [isScrolling, setIsScrolling] = useState(false)
-
-  useEffect(() => {
-    let timeoutId
-    const handleScroll = () => {
-      setIsScrolling(true)
-      clearTimeout(timeoutId)
-      timeoutId = setTimeout(() => {
-        setIsScrolling(false)
-      }, 250)
-    }
-    window.addEventListener('scroll', handleScroll, { passive: true })
-    return () => {
-      window.removeEventListener('scroll', handleScroll)
-      clearTimeout(timeoutId)
-    }
-  }, [])
-
-  return <nav className={`global-footer-nav ${isScrolling ? 'scrolling' : ''}`} aria-label="Mission navigation">
-    <button onClick={() => goTo('')} className={currentRoute === 'home' || currentRoute === '' ? 'active' : ''}><FiGrid /> Home</button>
-    <button onClick={() => goTo('shadowstrike')} className={currentRoute === 'shadowstrike' ? 'active' : ''}><FiEyeOff /> Strike</button>
-    <button onClick={() => goTo('clearsight')} className={currentRoute === 'clearsight' ? 'active' : ''}><FiEye /> Sight</button>
-    <button onClick={() => goTo('studyshield')} className={currentRoute === 'studyshield' ? 'active' : ''}><FiBookOpen /> Study</button>
-    <button onClick={() => goTo('ledger')} className={currentRoute === 'ledger' ? 'active' : ''}><FiBarChart2 /> Ledger</button>
-    <button onClick={() => goTo('rescueflare')} className={currentRoute === 'rescueflare' ? 'active' : ''}><FiAlertTriangle /> Rescue</button>
-    <button onClick={() => goTo('truthlens')} className={currentRoute === 'truthlens' ? 'active' : ''}><FiSearch /> Truth</button>
-  </nav>
-}
-
 function MissionControl() {
   return <div className="mission-control">
     <main className="home-main">
@@ -115,7 +88,7 @@ function MissionControl() {
       </section>
       <section className="mission-section">
         <div className="mission-heading"><div><p>CONNECTED TOOLKIT</p><h2>Choose a mission</h2></div><span>Each tool works independently. Together, they make patterns visible and classrooms safer.</span></div>
-        <div className="mission-grid">{missions.map(({ id, number, eyebrow, name, description, action, icon: Icon, accent, tags }) => <button className={`mission-card ${accent}`} onClick={() => goTo(id)} key={id}>
+        <div className="mission-grid">{orderedMissions.map(({ id, number, eyebrow, name, description, action, icon: Icon, accent, tags }) => <button className={`mission-card ${accent}`} onClick={() => goTo(id)} key={id}>
           <div className="card-top"><span>MISSION {number}</span><i><Icon /></i></div><p>{eyebrow}</p><h3>{name}</h3><div className="card-description">{description}</div><div className="tag-row">{tags.map((tag) => <span key={tag}>{tag}</span>)}</div><footer><b>{action}</b><FiArrowRight /></footer>
         </button>)}</div>
         <div className="trust-strip"><span><FiLock /><b>Privacy stays local<small>Each mission collects only what it needs.</small></b></span><span><FiZap /><b>Signals become action<small>Clear tools turn classroom problems into next steps.</small></b></span><span><FiShield /><b>Students stay protected<small>Safety remains the boundary across every workflow.</small></b></span></div>
@@ -124,11 +97,22 @@ function MissionControl() {
   </div>
 }
 
-function ShadowStrikeModule({ start = 'report' }) {
+const emptyDashboard = {
+  strikes: 0,
+  strikesLeft: 3,
+  categories: {},
+  totalReports: 0,
+  impeachedAt: null,
+}
+
+function ShadowStrikeModule({ start = 'dashboard' }) {
   const [token, setToken] = useState(localStorage.getItem('ss_token') || '')
   const [tab, setTab] = useState(start)
   const [reports, setReports] = useState([])
   const [loading, setLoading] = useState(false)
+  const [dashboard, setDashboard] = useState(emptyDashboard)
+  const [dashboardLoading, setDashboardLoading] = useState(true)
+  const [dashboardError, setDashboardError] = useState('')
 
   useEffect(() => { if (token) setStudentToken(token) }, [token])
   const loadReports = useCallback(async () => {
@@ -136,6 +120,40 @@ function ShadowStrikeModule({ start = 'report' }) {
     setLoading(true)
     try { const { data } = await api.get('/complaints/mine'); setReports(data) } catch { setReports([]) } finally { setLoading(false) }
   }, [token])
+  const loadDashboard = useCallback(async () => {
+    setDashboardLoading(true)
+    setDashboardError('')
+    try {
+      const { data } = await api.get('/dashboard')
+      setDashboard({ ...emptyDashboard, ...data, categories: data.categories || {} })
+    } catch {
+      setDashboardError('Live accountability data is temporarily unavailable.')
+    } finally {
+      setDashboardLoading(false)
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!token) return undefined
+    let active = true
+    api.get('/dashboard')
+      .then(({ data }) => {
+        if (active) setDashboard({ ...emptyDashboard, ...data, categories: data.categories || {} })
+      })
+      .catch(() => {
+        if (active) setDashboardError('Live accountability data is temporarily unavailable.')
+      })
+      .finally(() => {
+        if (active) setDashboardLoading(false)
+      })
+    return () => { active = false }
+  }, [token])
+
+  const selectTab = (nextTab) => {
+    setTab(nextTab)
+    if (nextTab === 'dashboard') loadDashboard()
+    if (nextTab === 'tracking') loadReports()
+  }
 
   return <div className={`module-page ${token ? 'shadow-module' : 'shadow-gateway'}`}>
     <SecondaryNavbar 
@@ -147,9 +165,10 @@ function ShadowStrikeModule({ start = 'report' }) {
       actions={
         token ? (
           <nav>
-            <button className={tab === 'report' ? 'active' : ''} onClick={() => setTab('report')}><FiFileText /> File report</button>
-            <button className={tab === 'tracking' ? 'active' : ''} onClick={() => { setTab('tracking'); loadReports() }}><FiSearch /> My activity</button>
-            <button className={tab === 'privacy' ? 'active' : ''} onClick={() => setTab('privacy')}><FiShield /> Privacy</button>
+            <button className={tab === 'dashboard' ? 'active' : ''} onClick={() => selectTab('dashboard')}><FiHome /> Dashboard</button>
+            <button className={tab === 'report' ? 'active' : ''} onClick={() => selectTab('report')}><FiFileText /> File report</button>
+            <button className={tab === 'tracking' ? 'active' : ''} onClick={() => selectTab('tracking')}><FiSearch /> My activity</button>
+            <button className={tab === 'privacy' ? 'active' : ''} onClick={() => selectTab('privacy')}><FiShield /> Privacy</button>
             <button className="sign-out" onClick={() => { clearStudentToken(); setToken('') }}>Sign out</button>
           </nav>
         ) : null
@@ -160,7 +179,8 @@ function ShadowStrikeModule({ start = 'report' }) {
       <LoginPage onLogin={(value) => { setStudentToken(value); setToken(value) }} />
     ) : (
       <main className="legacy-content shadow-content">
-        {tab === 'report' && <ReportPage onSubmitted={() => { setTab('tracking'); loadReports() }} />}
+        {tab === 'dashboard' && <DashboardPage dashboard={dashboard} loading={dashboardLoading} error={dashboardError} onRetry={loadDashboard} setTab={selectTab} />}
+        {tab === 'report' && <ReportPage onSubmitted={() => { selectTab('tracking'); loadDashboard() }} />}
         {tab === 'tracking' && <TrackingPage reports={reports} loading={loading} />}
         {tab === 'privacy' && <PrivacyPage />}
       </main>
@@ -208,7 +228,7 @@ function StudyShieldModule() { return <StudyShieldPage onHome={() => goTo()} /> 
 function Portal() {
   const [route, setRoute] = useState(currentRoute)
   useEffect(() => { const update = () => { setRoute(currentRoute()); window.scrollTo(0, 0) }; window.addEventListener('hashchange', update); if (!window.location.hash) window.location.hash = '/'; return () => window.removeEventListener('hashchange', update) }, [])
-  return <><Toaster position="top-center" /><GlobalHeader currentRoute={route} /><div className="global-content">{route === 'shadowstrike' ? <ShadowStrikeModule /> : route === 'clearsight' ? <ClearSightModule /> : route === 'studyshield' ? <StudyShieldModule /> : route === 'ledger' ? <LedgerModule /> : route === 'rescueflare' ? <RescueFlareModule /> : route === 'truthlens' ? <TruthLensModule /> : <MissionControl />}</div><GlobalFooterNav currentRoute={route} /></>
+  return <><Toaster position="top-center" /><GlobalHeader currentRoute={route} /><div className="global-content">{route === 'shadowstrike' ? <ShadowStrikeModule /> : route === 'clearsight' ? <ClearSightModule /> : route === 'studyshield' ? <StudyShieldModule /> : route === 'ledger' ? <LedgerModule /> : route === 'rescueflare' ? <RescueFlareModule /> : route === 'truthlens' ? <TruthLensModule /> : <MissionControl />}</div></>
 }
 
 export default Portal

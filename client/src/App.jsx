@@ -29,6 +29,8 @@ const starterStudents = [
   { id: 18, name: 'Nafisa Alam', roll: '18', height: 172, vision: false, hearing: false, locked: false },
 ]
 
+const emptyStudentForm = { name: '', roll: '', height: '150', vision: false, hearing: false }
+
 const initials = (name) => name.split(' ').map((part) => part[0]).slice(0, 2).join('').toUpperCase()
 const seatKey = (row, col) => `${row}-${col}`
 const cloneSeats = (seats) => Object.fromEntries(Object.entries(seats).map(([key, value]) => [key, { ...value }]))
@@ -130,6 +132,9 @@ function App() {
   const [candidate, setCandidate] = useState(0)
   const [activeView, setActiveView] = useState('optimized')
   const [showStudents, setShowStudents] = useState(false)
+  const [showAddStudent, setShowAddStudent] = useState(false)
+  const [studentForm, setStudentForm] = useState(emptyStudentForm)
+  const [studentFormError, setStudentFormError] = useState('')
   const [showSettings, setShowSettings] = useState(false)
   const [showTemplates, setShowTemplates] = useState(false)
   const [notice, setNotice] = useState('')
@@ -185,9 +190,43 @@ function App() {
     setDragged(null); flash('Manual correction applied')
   }
 
-  const addStudent = () => {
+  const openAddStudent = () => {
+    const nextRoll = Math.max(...students.map((student) => Number(student.roll) || 0), 0) + 1
+    setStudentForm({ ...emptyStudentForm, roll: String(nextRoll).padStart(2, '0') })
+    setStudentFormError('')
+    setShowAddStudent(true)
+  }
+
+  const addStudent = (event) => {
+    event.preventDefault()
+    const name = studentForm.name.trim()
+    const roll = studentForm.roll.trim()
+    const height = Number(studentForm.height)
+    if (!name || !roll) { setStudentFormError('Name and roll number are required.'); return }
+    if (!Number.isFinite(height) || height < 80 || height > 230) { setStudentFormError('Height must be between 80 and 230 cm.'); return }
+    if (students.some((student) => String(student.roll).toLowerCase() === roll.toLowerCase())) {
+      setStudentFormError(`Roll ${roll} is already in this class.`); return
+    }
     const nextId = Math.max(...students.map((student) => student.id), 0) + 1
-    setStudents([...students, { id: nextId, name: `New Student ${nextId}`, roll: String(nextId).padStart(2, '0'), height: 150, vision: false, hearing: false, locked: false }])
+    const newStudent = { id: nextId, name, roll, height, vision: studentForm.vision, hearing: studentForm.hearing, locked: false }
+    const nextStudents = [...students, newStudent]
+    const locked = Object.fromEntries(Object.entries(seats).filter(([, student]) => student?.locked))
+    setStudents(nextStudents)
+    setSeats(generateLayout(nextStudents, rows, cols, blocked, aisleAfter, mode, rotation + candidate, locked))
+    setActiveView('optimized')
+    setStudentForm(emptyStudentForm)
+    setStudentFormError('')
+    setShowAddStudent(false)
+    flash(nextStudents.length > report.capacity ? `${name} added to roster · add a desk to assign a seat` : `${name} added and seated`)
+  }
+
+  const removeStudent = (studentId) => {
+    const nextStudents = students.filter((student) => student.id !== studentId)
+    const locked = Object.fromEntries(Object.entries(seats).filter(([, student]) => student?.locked && student.id !== studentId))
+    setStudents(nextStudents)
+    setSeats(generateLayout(nextStudents, rows, cols, blocked, aisleAfter, mode, rotation + candidate, locked))
+    setActiveView('optimized')
+    flash('Student removed and seating updated')
   }
 
   const importCsv = (event) => {
@@ -325,7 +364,34 @@ function App() {
         </section>
       </main>
 
-      {showStudents && <div className="modal-backdrop" onMouseDown={() => setShowStudents(false)}><section className="student-modal" onMouseDown={(e) => e.stopPropagation()}><div className="modal-head"><div><p>CLASS ROSTER</p><h2>Students <span>{students.length}</span></h2></div><button onClick={() => setShowStudents(false)}><FiX /></button></div><div className="modal-actions"><button onClick={() => fileInput.current?.click()}><FiUpload /> Import CSV</button><input ref={fileInput} hidden type="file" accept=".csv,text/csv" onChange={importCsv} /><button className="primary small" onClick={addStudent}><FiPlus /> Add student</button></div><div className="student-list">{students.map((student) => <article key={student.id}><MiniStudent student={student} /><div className="needs">{student.vision && <span><FiEye /> Vision</span>}{student.hearing && <span><FiHeadphones /> Hearing</span>}</div><button onClick={() => setStudents(students.filter((item) => item.id !== student.id))}><FiTrash2 /></button></article>)}</div><div className="csv-tip"><FiInfo /> CSV format: Name, Roll Number, Height (cm), Vision need, Hearing need</div></section></div>}
+      {showStudents && <div className="modal-backdrop" onMouseDown={() => setShowStudents(false)}>
+        <section className="student-modal" aria-labelledby="roster-title" onMouseDown={(e) => e.stopPropagation()}>
+          <div className="modal-head"><div><p>CLASS ROSTER</p><h2 id="roster-title">Students <span>{students.length}</span></h2></div><button aria-label="Close class roster" onClick={() => setShowStudents(false)}><FiX /></button></div>
+          <div className="modal-actions">
+            <button onClick={() => fileInput.current?.click()}><FiUpload /> Import CSV</button>
+            <input ref={fileInput} hidden type="file" accept=".csv,text/csv" onChange={importCsv} />
+            <button className="primary small" onClick={openAddStudent}><FiPlus /> Add student</button>
+          </div>
+          {showAddStudent && <form className="student-form" onSubmit={addStudent}>
+            <div className="student-form-head"><div><b>Add a student</b><small>The seating plan will update automatically.</small></div><button type="button" aria-label="Cancel adding student" onClick={() => { setShowAddStudent(false); setStudentFormError('') }}><FiX /></button></div>
+            <div className="student-form-grid">
+              <label className="student-name-field"><span>Student name</span><input autoFocus required value={studentForm.name} onChange={(e) => setStudentForm({ ...studentForm, name: e.target.value })} placeholder="e.g. Arif Rahman" /></label>
+              <label><span>Roll number</span><input required value={studentForm.roll} onChange={(e) => setStudentForm({ ...studentForm, roll: e.target.value })} placeholder="19" /></label>
+              <label><span>Height (cm)</span><input required type="number" min="80" max="230" value={studentForm.height} onChange={(e) => setStudentForm({ ...studentForm, height: e.target.value })} /></label>
+            </div>
+            <div className="student-form-footer">
+              <div className="student-needs">
+                <label><input type="checkbox" checked={studentForm.vision} onChange={(e) => setStudentForm({ ...studentForm, vision: e.target.checked })} /><FiEye /> Vision support</label>
+                <label><input type="checkbox" checked={studentForm.hearing} onChange={(e) => setStudentForm({ ...studentForm, hearing: e.target.checked })} /><FiHeadphones /> Hearing support</label>
+              </div>
+              <button className="primary" type="submit"><FiPlus /> Add to roster</button>
+            </div>
+            {studentFormError && <p className="student-form-error" role="alert"><FiAlertTriangle /> {studentFormError}</p>}
+          </form>}
+          <div className="student-list">{students.map((student) => <article key={student.id}><MiniStudent student={student} /><div className="needs">{student.vision && <span><FiEye /> Vision</span>}{student.hearing && <span><FiHeadphones /> Hearing</span>}</div><button aria-label={`Remove ${student.name}`} onClick={() => removeStudent(student.id)}><FiTrash2 /></button></article>)}</div>
+          <div className="csv-tip"><FiInfo /> CSV format: Name, Roll Number, Height (cm), Vision need, Hearing need</div>
+        </section>
+      </div>}
 
       {showSettings && <div className="settings-drawer"><button className="drawer-close" onClick={() => setShowSettings(false)}><FiX /></button><p>PLANNER SETTINGS</p><h2>Accessibility rules</h2><label><span>Vision priority rows</span><select><option>First 2 rows</option><option>First row only</option></select></label><label><span>Hearing priority distance</span><select><option>Near teacher</option><option>Front half</option></select></label><label><span>Height obstruction tolerance</span><input type="range" min="0" max="20" defaultValue="8" /></label><button className="primary wide" onClick={() => { setShowSettings(false); recalculate() }}><FiCheck /> Apply & recalculate</button></div>}
     </div>

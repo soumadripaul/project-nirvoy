@@ -1,33 +1,24 @@
 function StrikeHero({ dashboard }) {
-  const percentage = Math.min(100, (dashboard.strikes / 3) * 100)
-
-  if (dashboard.strikes >= 3) {
-    return (
-      <section className="impeached hero-card">
-        <div className="impeach-seal">3</div>
-        <div>
-          <p className="eyebrow">THRESHOLD REACHED</p>
-          <h1>Impeachment confirmed.</h1>
-          <p>Three independently verified strikes have been recorded. The accountability protocol is now active.</p>
-        </div>
-      </section>
-    )
-  }
+  const warningCount = Math.min(3, Math.max(0, Number(dashboard.strikes) || 0))
+  const strikesLeft = Math.max(0, 3 - warningCount)
+  const percentage = (warningCount / 3) * 100
+  const isImpeached = warningCount >= 3
 
   return (
-    <section className="hero-card strike-hero">
+    <section className={`hero-card strike-hero warning-level-${warningCount} ${isImpeached ? 'impeached' : ''}`}>
       <div className="strike-copy">
-        <p className="eyebrow"><span /> LIVE ACCOUNTABILITY METER</p>
-        <h1>Warnings: <strong>{dashboard.strikes}/3</strong></h1>
-        <p><b>{dashboard.strikesLeft} {dashboard.strikesLeft === 1 ? 'strike' : 'strikes'} left</b> until impeachment.</p>
+        <p className="eyebrow"><span /> {isImpeached ? 'THRESHOLD REACHED' : 'LIVE ACCOUNTABILITY METER'}</p>
+        <h1>Warnings: <strong>{warningCount}/3</strong></h1>
+        <p className="strikes-left"><b>{strikesLeft} {strikesLeft === 1 ? 'strike' : 'strikes'} left until Impeachment!</b></p>
+        {isImpeached && <p className="impeachment-message">Three independently verified strikes have activated the accountability protocol.</p>}
       </div>
       <div className="meter-wrap">
-        <div className="meter-labels"><span>Current standing</span><b>{Math.round(percentage)}%</b></div>
-        <div className="giant-meter">
+        <div className="meter-labels"><span>{isImpeached ? 'Impeachment threshold reached' : 'Current warning progress'}</span><b>{Math.round(percentage)}%</b></div>
+        <div className="giant-meter" role="progressbar" aria-label="Warnings until impeachment" aria-valuemin="0" aria-valuemax="3" aria-valuenow={warningCount} aria-valuetext={`${warningCount} of 3 warnings`}>
           <div className="meter-fill" style={{ width: `${percentage}%` }} />
-          {[1, 2].map((number) => <i key={number} style={{ left: `${number * 33.333}%` }} />)}
+          {[1, 2].map((number) => <i aria-hidden="true" key={number} style={{ left: `${number * 33.333}%` }} />)}
         </div>
-        <div className="meter-numbers"><span>0</span><span>Warning 1</span><span>Warning 2</span><span>Impeachment</span></div>
+        <div className="meter-numbers" aria-hidden="true"><span>0</span><span>Warning 1</span><span>Warning 2</span><span>Impeachment</span></div>
       </div>
     </section>
   )

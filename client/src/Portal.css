@@ -114,7 +114,7 @@
 }
 
 /* Mission 05 · RescueFlare dashboard integration */
-.mission-grid{grid-template-columns:repeat(4,1fr)}
+.mission-grid{grid-template-columns:repeat(3,minmax(0,1fr));justify-content:center;align-items:stretch}
 .mission-card.rescue .card-top i{background:#411d24;color:#ff675d}
 .mission-card.rescue .tag-row span:before{background:#ef3c32}
 .mission-card.truth .card-top i{background:#172c49;color:#ffc94a}
@@ -238,7 +238,7 @@
 }
 
 /* Mission 05 · RescueFlare dashboard integration */
-.mission-grid{grid-template-columns:repeat(4,1fr)}
+.mission-grid{grid-template-columns:repeat(3,minmax(0,1fr));justify-content:center;align-items:stretch}
 .mission-card.rescue .card-top i{background:#411d24;color:#ff675d}
 .mission-card.rescue .tag-row span:before{background:#ef3c32}
 .mission-card.truth .card-top i{background:#172c49;color:#ffc94a}
@@ -249,7 +249,7 @@
 .rescueflare-module{min-height:100vh;position:relative}
 .rescue-home{position:fixed;right:24px;bottom:24px;z-index:70;border:1px solid rgba(255,255,255,.18);background:#071728;color:white;border-radius:12px;padding:12px 16px;font-size:10px;font-weight:800;box-shadow:0 12px 32px rgba(7,23,40,.28);display:flex;align-items:center;gap:7px}
 .rescue-home:hover{background:#ef3c32}
-@media(max-width:1200px){.mission-grid{grid-template-columns:repeat(2,1fr)}}
+@media(max-width:1200px){.mission-grid{grid-template-columns:repeat(2,minmax(0,1fr))}}
 @media(max-width:900px){.mission-grid{grid-template-columns:1fr}}
 
 .global-header {
@@ -283,57 +283,7 @@
   color: #121c29;
 }
 .global-content {
-  padding-bottom: 120px;
   min-height: 100vh;
-}
-/* Ensure footer nav does not block content on any page */
-.cs-app, .jl-page, .studyshield-page, .truthlens-page, .rf-app, .shadow-module {
-  padding-bottom: 100px;
-}
-.global-footer-nav {
-  position: fixed;
-  bottom: 24px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 100;
-  padding: 7px;
-  background: #182333;
-  border: 1px solid rgba(255,255,255,0.1);
-  border-radius: 20px;
-  display: flex;
-  gap: 4px;
-  box-shadow: 0 16px 40px rgba(0,0,0,0.25);
-  transition: opacity 0.2s, transform 0.2s;
-}
-.global-footer-nav.scrolling {
-  opacity: 0;
-  transform: translate(-50%, 20px);
-  pointer-events: none;
-}
-.global-footer-nav button {
-  height: 48px;
-  border: 0;
-  border-radius: 14px;
-  padding: 0 18px;
-  background: transparent;
-  color: #8c97aa;
-  font-size: 13px;
-  font-weight: 700;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-.global-footer-nav button:hover {
-  color: #ffffff;
-}
-.global-footer-nav button.active {
-  background: #ffffff;
-  color: #121c29;
-}
-.global-footer-nav button svg {
-  font-size: 18px;
 }
 
 /* ShadowStrike secure signup and credential issuance */
@@ -364,6 +314,71 @@
 .shadow-gateway .one-time-warning>svg{color:#a15c00}
 .shadow-gateway .one-time-warning b{color:#5c4518}
 .shadow-gateway .issued-card .primary{margin-top:3px}
+
+/* ShadowStrike central accountability dashboard */
+.shadow-content .giant-meter{
+  height:36px;
+  margin:12px 0;
+  overflow:hidden;
+  position:relative;
+  border:1px solid rgba(255,255,255,.16);
+  border-radius:30px;
+  background:#34475b;
+  box-shadow:inset 0 3px 9px rgba(4,15,25,.24);
+}
+.shadow-content .meter-fill{
+  height:100%;
+  background:linear-gradient(90deg,#a9df3d,#c4fa57);
+  box-shadow:0 0 24px rgba(196,250,87,.28);
+  transition:width .7s cubic-bezier(.2,.8,.2,1),background .25s;
+}
+.shadow-content .giant-meter>i{
+  position:absolute;
+  z-index:2;
+  top:0;
+  bottom:0;
+  width:2px;
+  background:rgba(255,255,255,.45);
+  transform:translateX(-1px);
+}
+.shadow-content .warning-level-2 .meter-fill{
+  background:linear-gradient(90deg,#f2b84b,#ff8a3d);
+  box-shadow:0 0 24px rgba(255,138,61,.3);
+}
+.shadow-content .warning-level-3 .meter-fill{
+  background:linear-gradient(90deg,#ff725e,#e33d3d);
+  box-shadow:0 0 28px rgba(227,61,61,.42);
+}
+.shadow-content .strike-hero.impeached{background:#3a1820;border-color:#66303a}
+.shadow-content .strikes-left{margin-bottom:0}
+.shadow-content .impeachment-message{max-width:430px;color:#e9cdd1;font-size:12px}
+.shadow-content .dashboard-notice{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  gap:16px;
+  margin:-10px 0 20px;
+  padding:12px 15px;
+  border:1px solid #e0b7af;
+  border-radius:12px;
+  background:#fff2ef;
+  color:#743a32;
+  font-size:11px;
+  font-weight:700;
+}
+.shadow-content .dashboard-notice button{
+  display:flex;
+  align-items:center;
+  gap:6px;
+  padding:8px 11px;
+  border:0;
+  border-radius:8px;
+  background:#743a32;
+  color:#fff;
+  font-size:10px;
+  font-weight:800;
+}
+.shadow-content .dashboard-sync{margin:-16px 0 18px;color:#65756e;font-size:10px}
 
 @media(max-width:520px){
   .shadow-gateway .credential-block code{font-size:14px;letter-spacing:.04em}
