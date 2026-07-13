@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useState } from 'react'
-import { FiAlertTriangle, FiArrowLeft, FiArrowRight, FiBarChart2, FiBookOpen, FiEye, FiEyeOff, FiFileText, FiGrid, FiLock, FiSearch, FiShield, FiZap } from 'react-icons/fi'
+import { FiAlertTriangle, FiArrowRight, FiBarChart2, FiBookOpen, FiEye, FiEyeOff, FiFileText, FiGrid, FiLock, FiSearch, FiShield, FiZap } from 'react-icons/fi'
 import { Toaster } from 'react-hot-toast'
 import ClearSightApp from './App'
 import JusticeLedgerPage from './pages/JusticeLedgerPage'
@@ -11,6 +11,7 @@ import TruthLensPage from './pages/TruthLensPage'
 import StudyShieldPage from './pages/StudyShieldPage'
 import RescueFlare from './rescue/RescueFlare'
 import api, { clearStudentToken, setStudentToken } from './services/api'
+import SecondaryNavbar from './components/SecondaryNavbar'
 import './Portal.css'
 
 const missions = [
@@ -60,9 +61,53 @@ function NirvoyBrand({ dark = false }) {
   </button>
 }
 
+function GlobalHeader({ currentRoute }) {
+  return <header className="global-header">
+    <NirvoyBrand dark />
+    <nav className="global-header-nav" aria-label="Primary navigation">
+      <button onClick={() => goTo('')} className={currentRoute === 'home' || currentRoute === '' ? 'active' : ''}>Home</button>
+      <button onClick={() => goTo('shadowstrike')} className={currentRoute === 'shadowstrike' ? 'active' : ''}>Strike</button>
+      <button onClick={() => goTo('clearsight')} className={currentRoute === 'clearsight' ? 'active' : ''}>Sight</button>
+      <button onClick={() => goTo('studyshield')} className={currentRoute === 'studyshield' ? 'active' : ''}>Study</button>
+      <button onClick={() => goTo('ledger')} className={currentRoute === 'ledger' ? 'active' : ''}>Ledger</button>
+      <button onClick={() => goTo('rescueflare')} className={currentRoute === 'rescueflare' ? 'active' : ''}>Rescue</button>
+      <button onClick={() => goTo('truthlens')} className={currentRoute === 'truthlens' ? 'active' : ''}>Truth</button>
+    </nav>
+  </header>
+}
+
+function GlobalFooterNav({ currentRoute }) {
+  const [isScrolling, setIsScrolling] = useState(false)
+
+  useEffect(() => {
+    let timeoutId
+    const handleScroll = () => {
+      setIsScrolling(true)
+      clearTimeout(timeoutId)
+      timeoutId = setTimeout(() => {
+        setIsScrolling(false)
+      }, 250)
+    }
+    window.addEventListener('scroll', handleScroll, { passive: true })
+    return () => {
+      window.removeEventListener('scroll', handleScroll)
+      clearTimeout(timeoutId)
+    }
+  }, [])
+
+  return <nav className={`global-footer-nav ${isScrolling ? 'scrolling' : ''}`} aria-label="Mission navigation">
+    <button onClick={() => goTo('')} className={currentRoute === 'home' || currentRoute === '' ? 'active' : ''}><FiGrid /> Home</button>
+    <button onClick={() => goTo('shadowstrike')} className={currentRoute === 'shadowstrike' ? 'active' : ''}><FiEyeOff /> Strike</button>
+    <button onClick={() => goTo('clearsight')} className={currentRoute === 'clearsight' ? 'active' : ''}><FiEye /> Sight</button>
+    <button onClick={() => goTo('studyshield')} className={currentRoute === 'studyshield' ? 'active' : ''}><FiBookOpen /> Study</button>
+    <button onClick={() => goTo('ledger')} className={currentRoute === 'ledger' ? 'active' : ''}><FiBarChart2 /> Ledger</button>
+    <button onClick={() => goTo('rescueflare')} className={currentRoute === 'rescueflare' ? 'active' : ''}><FiAlertTriangle /> Rescue</button>
+    <button onClick={() => goTo('truthlens')} className={currentRoute === 'truthlens' ? 'active' : ''}><FiSearch /> Truth</button>
+  </nav>
+}
+
 function MissionControl() {
   return <div className="mission-control">
-    <header className="home-header"><NirvoyBrand /><div className="online"><i /> 6 MISSIONS ONLINE</div></header>
     <main className="home-main">
       <section className="home-hero">
         <div className="hero-copy"><p><FiZap /> CLASSROOM JUSTICE INFRASTRUCTURE</p><h1>Protection is stronger<br />when every signal <em>connects.</em></h1><span>Nirvoy links private reporting, accessible classroom planning, collective evidence, and immediate school response into one student-first safety system.</span></div>
@@ -92,12 +137,34 @@ function ShadowStrikeModule({ start = 'report' }) {
     try { const { data } = await api.get('/complaints/mine'); setReports(data) } catch { setReports([]) } finally { setLoading(false) }
   }, [token])
 
-  if (!token) return <div className="module-page shadow-gateway"><LoginPage onLogin={(value) => { setStudentToken(value); setToken(value) }} /></div>
-
-  return <div className="module-page shadow-module">
-    <header className="shadow-header"><NirvoyBrand dark /><button className="back-to-missions" onClick={() => goTo()}><FiArrowLeft /> All missions</button><div className="channel-state"><i /> Secure channel active</div></header>
-    <div className="module-toolbar shadow-toolbar"><div><span>MISSION 01 · SHADOWSTRIKE</span><b><FiEyeOff /> ShadowStrike <em>secure channel</em></b></div><nav><button className={tab === 'report' ? 'active' : ''} onClick={() => setTab('report')}><FiFileText /> File report</button><button className={tab === 'tracking' ? 'active' : ''} onClick={() => { setTab('tracking'); loadReports() }}><FiSearch /> My activity</button><button className={tab === 'privacy' ? 'active' : ''} onClick={() => setTab('privacy')}><FiShield /> Privacy</button><button className="sign-out" onClick={() => { clearStudentToken(); setToken('') }}>Sign out</button></nav></div>
-    <main className="legacy-content shadow-content">{tab === 'report' && <ReportPage onSubmitted={() => { setTab('tracking'); loadReports() }} />}{tab === 'tracking' && <TrackingPage reports={reports} loading={loading} />}{tab === 'privacy' && <PrivacyPage />}</main>
+  return <div className={`module-page ${token ? 'shadow-module' : 'shadow-gateway'}`}>
+    <SecondaryNavbar 
+      icon={FiEyeOff} 
+      theme="shadowstrike" 
+      title="ShadowStrike" 
+      subtitle="SECURE CHANNEL" 
+      centerBadgeText="Identity-detached reporting · E2E Encrypted"
+      actions={
+        token ? (
+          <nav>
+            <button className={tab === 'report' ? 'active' : ''} onClick={() => setTab('report')}><FiFileText /> File report</button>
+            <button className={tab === 'tracking' ? 'active' : ''} onClick={() => { setTab('tracking'); loadReports() }}><FiSearch /> My activity</button>
+            <button className={tab === 'privacy' ? 'active' : ''} onClick={() => setTab('privacy')}><FiShield /> Privacy</button>
+            <button className="sign-out" onClick={() => { clearStudentToken(); setToken('') }}>Sign out</button>
+          </nav>
+        ) : null
+      }
+    />
+    
+    {!token ? (
+      <LoginPage onLogin={(value) => { setStudentToken(value); setToken(value) }} />
+    ) : (
+      <main className="legacy-content shadow-content">
+        {tab === 'report' && <ReportPage onSubmitted={() => { setTab('tracking'); loadReports() }} />}
+        {tab === 'tracking' && <TrackingPage reports={reports} loading={loading} />}
+        {tab === 'privacy' && <PrivacyPage />}
+      </main>
+    )}
   </div>
 }
 
@@ -120,15 +187,15 @@ function LedgerModule() {
       .finally(() => { if (active) setLoading(false) })
     return () => { active = false }
   }, [])
-  return <div className="module-page ledger-module"><header className="ledger-header"><NirvoyBrand dark /><button className="back-to-missions" onClick={() => goTo()}><FiArrowLeft /> All missions</button><div className="ledger-live"><i /> LIVE AGGREGATE LEDGER</div></header><main className="ledger-shell"><JusticeLedgerPage incidents={incidents} catalog={catalog} loading={loading} refresh={loadLedger} addIncident={(item) => setIncidents((current) => [item, ...current])} /></main></div>
+  return <div className="module-page ledger-module"><main className="ledger-shell"><JusticeLedgerPage incidents={incidents} catalog={catalog} loading={loading} refresh={loadLedger} addIncident={(item) => setIncidents((current) => [item, ...current])} /></main></div>
 }
 
 function ClearSightModule() {
-  return <div className="clearsight-module"><button className="floating-home" onClick={() => goTo()}><FiArrowLeft /> Mission control</button><ClearSightApp /></div>
+  return <div className="clearsight-module"><ClearSightApp /></div>
 }
 
 function RescueFlareModule() {
-  return <div className="rescueflare-module"><button className="rescue-home" onClick={() => goTo()}><FiArrowLeft /> Mission control</button><RescueFlare /></div>
+  return <div className="rescueflare-module"><RescueFlare /></div>
 }
 
 function TruthLensModule() {
@@ -141,7 +208,7 @@ function StudyShieldModule() { return <StudyShieldPage onHome={() => goTo()} /> 
 function Portal() {
   const [route, setRoute] = useState(currentRoute)
   useEffect(() => { const update = () => { setRoute(currentRoute()); window.scrollTo(0, 0) }; window.addEventListener('hashchange', update); if (!window.location.hash) window.location.hash = '/'; return () => window.removeEventListener('hashchange', update) }, [])
-  return <><Toaster position="top-center" />{route === 'shadowstrike' ? <ShadowStrikeModule /> : route === 'clearsight' ? <ClearSightModule /> : route === 'studyshield' ? <StudyShieldModule /> : route === 'ledger' ? <LedgerModule /> : route === 'rescueflare' ? <RescueFlareModule /> : route === 'truthlens' ? <TruthLensModule /> : <MissionControl />}</>
+  return <><Toaster position="top-center" /><GlobalHeader currentRoute={route} /><div className="global-content">{route === 'shadowstrike' ? <ShadowStrikeModule /> : route === 'clearsight' ? <ClearSightModule /> : route === 'studyshield' ? <StudyShieldModule /> : route === 'ledger' ? <LedgerModule /> : route === 'rescueflare' ? <RescueFlareModule /> : route === 'truthlens' ? <TruthLensModule /> : <MissionControl />}</div><GlobalFooterNav currentRoute={route} /></>
 }
 
 export default Portal

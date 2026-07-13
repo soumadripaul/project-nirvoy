@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import {
-  FiAlertCircle, FiArrowLeft, FiBookOpen, FiCheck, FiChevronRight, FiClock,
+  FiAlertCircle, FiBookOpen, FiCheck, FiChevronRight, FiClock,
   FiCopy, FiDatabase, FiFilePlus, FiFileText, FiLink, FiRefreshCw, FiSearch,
-  FiShare2, FiShield, FiX, FiZap,
+  FiShare2, FiX, FiZap,
 } from 'react-icons/fi'
 import toast from 'react-hot-toast'
 import api from '../services/api'
+import SecondaryNavbar from '../components/SecondaryNavbar'
 import './TruthLensPage.css'
 
 const examples = [
@@ -61,7 +62,7 @@ function AdminIngest({ onClose }) {
   </form></div>
 }
 
-function TruthLensPage({ onHome, sharedToken = '' }) {
+function TruthLensPage({ sharedToken = '' }) {
   const [claim, setClaim] = useState('')
   const [result, setResult] = useState(null)
   const [history, setHistory] = useState([])
@@ -97,9 +98,20 @@ function TruthLensPage({ onHome, sharedToken = '' }) {
   }
 
   return <div className="truthlens-page">
-    <header className="tl-header"><button className="tl-brand" onClick={onHome}><span><FiShield /></span><strong>NIRVOY<small>PROTOCOL</small></strong></button><button className="tl-back" onClick={onHome}><FiArrowLeft /> All missions</button><div className="tl-status"><i /> RULEBOOK 2026.1 · INDEX ONLINE</div></header>
-    <div className="tl-toolbar"><div><span>MISSION 06 · REGULATORY INTELLIGENCE</span><b><FiSearch /> TruthLens <em>citation-first fact checking</em></b></div><nav><button className={!showHistory ? 'active' : ''} onClick={() => setShowHistory(false)}><FiSearch /> Check claim</button><button className={showHistory ? 'active' : ''} onClick={() => { setShowHistory(true); loadHistory() }}><FiClock /> History <span>{history.length}</span></button><button onClick={() => setShowAdmin(true)}><FiFilePlus /> Ingest rules</button></nav></div>
-    <main className="tl-main">
+      <SecondaryNavbar 
+        icon={FiSearch} 
+        theme="truth" 
+        title="TruthLens" 
+        subtitle="CITATION-FIRST FACT CHECKING" 
+        actions={
+          <nav>
+            <button className={!showHistory ? 'active' : ''} onClick={() => setShowHistory(false)}><FiSearch /> Check claim</button>
+            <button className={showHistory ? 'active' : ''} onClick={() => { setShowHistory(true); loadHistory() }}><FiClock /> History <span>{history.length}</span></button>
+            <button onClick={() => setShowAdmin(true)}><FiFilePlus /> Ingest rules</button>
+          </nav>
+        }
+      />
+      <main className="tl-main">
       {showHistory ? <section className="tl-history"><div className="tl-section-head"><div><span className="tl-label">AUDIT TRAIL</span><h1>Fact-check history</h1></div><button onClick={() => setShowHistory(false)}>New check <FiChevronRight /></button></div>{history.length ? <div className="tl-history-list">{history.map((item) => <button key={item.id} onClick={() => { setResult(item); setShowHistory(false) }}><span className={`tl-mini-verdict ${item.verdict.toLowerCase()}`}>[{item.verdict}]</span><div><b>{item.claim}</b><small>{new Date(item.checkedAt).toLocaleString()} · {item.source ? `Section ${item.source.section}` : 'Escalation required'}</small></div><strong>{item.confidence}%</strong><FiChevronRight /></button>)}</div> : <div className="tl-empty"><FiFileText /><b>No checks yet</b><p>Your validation history will appear here.</p></div>}</section> : <>
         <section className="tl-hero"><div className="tl-hero-copy"><span className="tl-label">CITATION-FIRST FACT CHECKING</span><h1>Check the rule.<br /><em>Know the truth.</em></h1><p>TruthLens compares a natural-language claim against the official school rulebook using exact and semantic retrieval—then shows the evidence, not just an answer.</p></div><div className="tl-proof"><FiBookOpen /><span><b>6</b> seeded rules</span><i /><span><b>96D</b> local vectors</span><i /><span><b>0</b> invented citations</span></div></section>
         <form className="tl-search-card" onSubmit={check}><label htmlFor="truth-claim">What claim do you want to verify?</label><div className="tl-search-box"><FiSearch /><textarea id="truth-claim" value={claim} onChange={(e) => setClaim(e.target.value)} rows="2" placeholder="Example: Teachers may physically punish students" /><button className="tl-primary" disabled={loading || !claim.trim()}>{loading ? <FiRefreshCw className="spin" /> : <FiZap />} {loading ? 'Checking rules…' : 'Check claim'}</button></div><div className="tl-examples"><span>TRY A CLAIM</span>{examples.map((example) => <button type="button" key={example} onClick={() => setClaim(example)}>{example}<FiChevronRight /></button>)}</div></form>

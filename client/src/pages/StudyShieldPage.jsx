@@ -1,12 +1,13 @@
 import { useEffect, useMemo, useState } from 'react'
 import {
-  FiAlertCircle, FiArrowLeft, FiBookOpen, FiCalendar, FiCheck, FiCheckCircle,
+  FiAlertCircle, FiBookOpen, FiCalendar, FiCheck, FiCheckCircle,
   FiChevronDown, FiClock, FiCode, FiDatabase, FiDownload,
   FiFileText, FiRefreshCw, FiSearch, FiShield, FiTarget, FiTrendingUp, FiXCircle, FiZap,
 } from 'react-icons/fi'
 import toast from 'react-hot-toast'
 import api from '../services/api'
 import { askTruthLensRag } from '../services/truthLensRagApi'
+import SecondaryNavbar from '../components/SecondaryNavbar'
 import './StudyShieldPage.css'
 
 const day = (offset) => { const value = new Date(); value.setDate(value.getDate() + offset); return value.toISOString().slice(0, 10) }
@@ -22,9 +23,21 @@ const sampleQuestions = `2025: Compare diffusion and osmosis. Explain osmosis us
 2024: Describe inherited and acquired traits. Compare diffusion and osmosis.
 2023: Construct a classification key for five organisms.`
 
-function Header({ onHome, view, setView, analysis, plan }) {
-  return <><header className="ss-header"><button className="ss-brand" onClick={onHome}><span><FiShield /></span><strong>NIRVOY<small>PROTOCOL</small></strong></button><button className="ss-home" onClick={onHome}><FiArrowLeft /> All missions</button><div className="ss-online"><i /> STUDY ENGINE ONLINE</div></header>
-    <div className="ss-toolbar"><div><span>MISSION 03 · ACADEMIC DEFENSE</span><b><FiBookOpen /> StudyShield AI <em>evidence-backed exam planning</em></b></div><nav><button className={view === 'build' ? 'active' : ''} onClick={() => setView('build')}><FiFileText /> Analyze</button><button disabled={!analysis} className={view === 'review' ? 'active' : ''} onClick={() => setView('review')}><FiSearch /> Topic review {analysis && <span>{analysis.acceptedTopics.length + analysis.rejectedTopics.length}</span>}</button><button disabled={!plan} className={view === 'plan' ? 'active' : ''} onClick={() => setView('plan')}><FiCalendar /> Study plan</button><button disabled={!analysis} className={view === 'trace' ? 'active' : ''} onClick={() => setView('trace')}><FiDatabase /> Retrieval trace</button></nav></div></>
+function Header({ view, setView, analysis, plan }) {
+  return <SecondaryNavbar 
+    icon={FiBookOpen} 
+    theme="study" 
+    title="StudyShield AI" 
+    subtitle="EVIDENCE-BACKED EXAM PLANNING" 
+    actions={
+      <nav>
+        <button className={view === 'build' ? 'active' : ''} onClick={() => setView('build')}><FiFileText /> Analyze</button>
+        <button disabled={!analysis} className={view === 'review' ? 'active' : ''} onClick={() => setView('review')}><FiSearch /> Topic review {analysis && <span>{analysis.acceptedTopics.length + analysis.rejectedTopics.length}</span>}</button>
+        <button disabled={!plan} className={view === 'plan' ? 'active' : ''} onClick={() => setView('plan')}><FiCalendar /> Study plan</button>
+        <button disabled={!analysis} className={view === 'trace' ? 'active' : ''} onClick={() => setView('trace')}><FiDatabase /> Retrieval trace</button>
+      </nav>
+    }
+  />
 }
 
 function Source({ citation }) {
@@ -113,7 +126,7 @@ function Trace({ analysis }) {
   return <section className="ss-trace"><div className="ss-page-title"><div><span className="ss-kicker">RETRIEVAL TRANSPARENCY</span><h1>See what the model searched.</h1><p>Inspect the vector candidates used for every acceptance or rejection decision.</p></div><button onClick={() => navigator.clipboard?.writeText(JSON.stringify(analysis, null, 2)).then(() => toast.success('Structured JSON copied'))}><FiCode /> Copy analysis JSON</button></div><div className="ss-trace-meta"><span>Embedding space <b>{analysis.metadata.embeddingDimensions}D</b></span><span>Materials <b>{analysis.metadata.materialsIngested}</b></span><span>Chunks <b>{analysis.metadata.chunksSearched}</b></span><span>Schema <b>{analysis.schemaVersion}</b></span></div><div className="ss-trace-list">{analysis.retrievalTrace.map((trace, index) => <article key={`${trace.topic}-${index}`}><header><span>{String(index + 1).padStart(2, '0')}</span><div><b>{trace.topic}</b><small>Query tokens: {trace.queryTokens.join(' · ') || 'none'}</small></div></header>{trace.candidates.map((candidate) => <div className="ss-candidate" key={candidate.chunkId}><span>{candidate.chunkId}</span><p>{candidate.source}</p><i><b style={{ width: `${candidate.score}%` }} /></i><strong>{candidate.score}%</strong></div>)}</article>)}</div></section>
 }
 
-export default function StudyShieldPage({ onHome }) {
+export default function StudyShieldPage() {
   const [view, setView] = useState('build'); const [curricula, setCurricula] = useState([]); const [analysis, setAnalysis] = useState(null); const [plan, setPlan] = useState(null); const [loading, setLoading] = useState(false); const [planning, setPlanning] = useState(false)
   const [form, setForm] = useState({ syllabus: sampleSyllabus, textbook: sampleTextbook, questions: sampleQuestions, curriculumId: 'nctb-science-8-2026', startDate: day(0), testDate: day(14), minutes: 75, startTime: '18:00', weakTopics: 'osmosis, inherited traits' })
   useEffect(() => { api.get('/studyshield/curricula').then(({ data }) => setCurricula(data)).catch(() => toast.error('Could not load curriculum versions')) }, [])
@@ -122,5 +135,5 @@ export default function StudyShieldPage({ onHome }) {
   const approve = async () => { try { const { data } = await api.post(`/studyshield/plans/${plan.id}/approve`); setPlan(data); toast.success('Study plan approved and activated') } catch { toast.error('Could not activate the plan') } }
   const update = async (session, status) => { try { const { data } = await api.patch(`/studyshield/plans/${plan.id}/sessions/${session.id}`, { status }); setPlan({ ...data, sessions: [...data.sessions] }); toast.success(status === 'missed' ? 'Missed task moved to the next balanced day' : 'Progress updated') } catch (error) { toast.error(error.response?.data?.error || 'Could not update the session') } }
   const download = async () => { try { const { data } = await api.get(`/studyshield/plans/${plan.id}/calendar`, { responseType: 'blob' }); const url = URL.createObjectURL(data); const anchor = document.createElement('a'); anchor.href = url; anchor.download = `studyshield-${plan.testDate}.ics`; anchor.click(); URL.revokeObjectURL(url) } catch { toast.error('Could not export calendar') } }
-  return <div className="studyshield-page"><Header onHome={onHome} view={view} setView={setView} analysis={analysis} plan={plan} /><main className="ss-main">{view === 'build' && <Setup curricula={curricula} form={form} setForm={setForm} analyze={runAnalysis} loading={loading} />}{view === 'review' && analysis && <Review analysis={analysis} onPlan={buildPlan} planning={planning} />}{view === 'plan' && plan && <Plan plan={plan} approve={approve} update={update} download={download} />}{view === 'trace' && analysis && <Trace analysis={analysis} />}</main></div>
+  return <div className="studyshield-page"><Header view={view} setView={setView} analysis={analysis} plan={plan} /><main className="ss-main">{view === 'build' && <Setup curricula={curricula} form={form} setForm={setForm} analyze={runAnalysis} loading={loading} />}{view === 'review' && analysis && <Review analysis={analysis} onPlan={buildPlan} planning={planning} />}{view === 'plan' && plan && <Plan plan={plan} approve={approve} update={update} download={download} />}{view === 'trace' && analysis && <Trace analysis={analysis} />}</main></div>
 }

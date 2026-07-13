@@ -1,10 +1,11 @@
 import { useMemo, useRef, useState } from 'react'
 import {
-  FiAlertTriangle, FiArrowDown, FiCheck, FiChevronDown, FiDownload, FiEye,
+  FiAlertTriangle, FiArrowDown, FiCheck, FiDownload, FiEye,
   FiGrid, FiHeadphones, FiHelpCircle, FiInfo, FiLock, FiMove,
   FiPlus, FiRefreshCw, FiSave, FiSettings, FiSliders,
   FiTrash2, FiUpload, FiUsers, FiX, FiZap,
 } from 'react-icons/fi'
+import SecondaryNavbar from './components/SecondaryNavbar'
 import './App.css'
 
 const starterStudents = [
@@ -226,18 +227,24 @@ function App() {
   return (
     <div className="cs-app">
       {notice && <div className="toast"><FiCheck /> {notice}</div>}
-      <header className="topbar">
-        <div className="wordmark"><span className="logo-eye"><i /></span><div><b>ClearSight</b><small>Intelligent Seating</small></div></div>
-        <div className="class-title"><span>Classroom</span><b>Grade 8 · Section A</b><FiChevronDown /></div>
-        <nav>
-          <button className="ghost" onClick={() => setShowStudents(true)}><FiUsers /> Students <span>{students.length}</span></button>
-          <button className="ghost" onClick={() => setShowTemplates(!showTemplates)}><FiGrid /> Templates</button>
-          <button className="ghost" onClick={() => setShowSettings(!showSettings)}><FiSettings /> Settings</button>
-          <button className="export" onClick={() => window.print()}><FiDownload /> Export plan</button>
-          <button className="avatar">MR</button>
-        </nav>
-        {showTemplates && <div className="template-menu"><b>Classroom templates</b><button onClick={loadTemplate}><FiGrid /> Load saved classroom</button><button onClick={saveTemplate}><FiSave /> Save current as template</button></div>}
-      </header>
+      <SecondaryNavbar 
+        icon={FiEye} 
+        theme="sight" 
+        title="ClearSight" 
+        subtitle="INTELLIGENT SEATING" 
+        actions={
+          <nav>
+            <div className="class-title" style={{ padding: '0 15px', color: '#63746e' }}>
+              <span>Classroom</span><b>Grade 8 A· Section A</b>
+            </div>
+            <button className="ghost" onClick={() => setShowStudents(true)}><FiUsers /> Students <span>{students.length}</span></button>
+            <button className="ghost" onClick={() => setShowTemplates(!showTemplates)}><FiGrid /> Templates</button>
+            <button className="ghost" onClick={() => setShowSettings(!showSettings)}><FiSettings /> Settings</button>
+            <button className="export" style={{ background: '#121c29', color: '#fff' }} onClick={() => window.print()}><FiDownload /> Export plan</button>
+            {showTemplates && <div className="template-menu"><b>Classroom templates</b><button onClick={loadTemplate}><FiGrid /> Load saved classroom</button><button onClick={saveTemplate}><FiSave /> Save current as template</button></div>}
+          </nav>
+        }
+      />
 
       <main>
         <section className="page-head">

@@ -1,0 +1,310 @@
+/* Nirvoy shared visual language
+   This file is intentionally loaded last. Mission styles keep their layouts and
+   behavior; these tokens and component rules make the suite feel like one app. */
+:root {
+  color-scheme: light;
+  --nv-primary-950: #0c2923;
+  --nv-primary-900: #103f37;
+  --nv-primary-800: #185247;
+  --nv-primary-700: #24695a;
+  --nv-primary-100: #dcece7;
+  --nv-primary-50: #eef6f3;
+  --nv-secondary: #1e3a5f;
+  --nv-accent: #b9ed4a;
+  --nv-success: #18794e;
+  --nv-warning: #a15c00;
+  --nv-error: #c53932;
+  --nv-background: #f5f7f4;
+  --nv-surface: #ffffff;
+  --nv-surface-muted: #f8faf7;
+  --nv-border: #d8e0da;
+  --nv-border-strong: #bdc9c1;
+  --nv-text: #15231f;
+  --nv-text-muted: #5f7069;
+  --nv-text-subtle: #78867f;
+  --nv-focus: #2d7462;
+
+  --nv-space-1: 4px;
+  --nv-space-2: 8px;
+  --nv-space-3: 12px;
+  --nv-space-4: 16px;
+  --nv-space-5: 20px;
+  --nv-space-6: 24px;
+  --nv-space-8: 32px;
+  --nv-space-10: 40px;
+  --nv-space-12: 48px;
+  --nv-space-16: 64px;
+  --nv-radius-sm: 8px;
+  --nv-radius-md: 12px;
+  --nv-radius-lg: 18px;
+  --nv-radius-xl: 24px;
+  --nv-shadow-sm: 0 1px 2px rgba(12, 41, 35, .04), 0 4px 14px rgba(12, 41, 35, .04);
+  --nv-shadow-md: 0 14px 36px rgba(12, 41, 35, .08);
+  --nv-shadow-lg: 0 24px 64px rgba(12, 41, 35, .12);
+  --nv-transition: 180ms cubic-bezier(.2, .8, .2, 1);
+  --nv-content: 1280px;
+}
+
+*, *::before, *::after { box-sizing: border-box; }
+html { scroll-behavior: smooth; background: var(--nv-background); }
+body {
+  min-width: 320px;
+  margin: 0;
+  background: var(--nv-background);
+  color: var(--nv-text);
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  font-size: 14px;
+  line-height: 1.55;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+}
+button, input, textarea, select { font: inherit; }
+button, a { -webkit-tap-highlight-color: transparent; }
+button { cursor: pointer; }
+button:disabled { cursor: not-allowed; opacity: .55; transform: none !important; box-shadow: none !important; }
+::selection { color: var(--nv-primary-950); background: var(--nv-primary-100); }
+
+:where(button, a, input, textarea, select, summary, [tabindex]):focus-visible {
+  outline: 3px solid color-mix(in srgb, var(--nv-focus) 28%, transparent);
+  outline-offset: 2px;
+}
+
+/* Shared application navigation */
+.global-header {
+  height: 72px;
+  padding: 0 clamp(16px, 3vw, 40px);
+  background: rgba(255, 255, 255, .94);
+  border-bottom: 1px solid var(--nv-border);
+  box-shadow: 0 1px 0 rgba(12, 41, 35, .02);
+  backdrop-filter: blur(18px) saturate(140%);
+}
+.nirvoy-brand { flex: none; border-radius: var(--nv-radius-md); }
+.global-header-nav {
+  align-items: center;
+  gap: var(--nv-space-1);
+  padding: var(--nv-space-1);
+  border-radius: 14px;
+  background: var(--nv-surface-muted);
+  border: 1px solid #e8ece8;
+}
+.global-header-nav button {
+  min-height: 38px;
+  padding: 0 14px;
+  border-radius: 10px;
+  color: var(--nv-text-muted);
+  font-size: 12px;
+  transition: color var(--nv-transition), background var(--nv-transition), box-shadow var(--nv-transition);
+}
+.global-header-nav button:hover { color: var(--nv-primary-900); background: var(--nv-primary-50); }
+.global-header-nav button.active {
+  color: #fff;
+  background: var(--nv-primary-900);
+  box-shadow: 0 5px 14px rgba(16, 63, 55, .2);
+}
+
+.secondary-navbar {
+  min-height: 60px;
+  height: auto;
+  padding: 8px clamp(16px, 2.5vw, 32px);
+  gap: var(--nv-space-4);
+  background: rgba(250, 252, 249, .96);
+  border-bottom-color: var(--nv-border);
+  box-shadow: 0 1px 0 rgba(12, 41, 35, .025);
+}
+.sn-brand { min-width: 170px; gap: 10px; }
+.sn-icon { width: 36px; height: 36px; border-radius: 10px; font-size: 17px; background: var(--nv-primary-900); }
+.sn-titles b { color: var(--nv-text); font-size: 15px; letter-spacing: -.3px; }
+.sn-titles small { color: var(--nv-text-subtle); font-family: inherit; font-size: 7px; letter-spacing: 1.1px; margin-top: 2px; }
+.sn-center-badge {
+  padding: 6px 10px;
+  color: var(--nv-text-muted);
+  background: transparent;
+  border-color: var(--nv-border);
+  box-shadow: none;
+  font-size: 10px;
+}
+.sn-actions { min-width: 0; }
+.sn-actions nav { gap: 2px; }
+.sn-actions button {
+  min-height: 34px;
+  padding: 7px 10px;
+  border-radius: 8px;
+  color: var(--nv-text-muted);
+  font-size: 11px;
+  transition: color var(--nv-transition), background var(--nv-transition), transform var(--nv-transition);
+}
+.sn-actions button:hover, .sn-actions button.active { color: var(--nv-primary-900); background: var(--nv-primary-50); }
+.sn-actions button:active { transform: translateY(1px); }
+
+.global-content { min-height: calc(100vh - 72px); padding-bottom: 104px; }
+.home-hero .hero-copy {
+  max-width: none;
+  margin: 0;
+  color: #fff;
+  font-size: inherit;
+  line-height: inherit;
+}
+.global-footer-nav {
+  bottom: 20px;
+  max-width: calc(100vw - 24px);
+  padding: 6px;
+  gap: 2px;
+  border: 1px solid rgba(255, 255, 255, .12);
+  border-radius: 18px;
+  background: rgba(12, 41, 35, .96);
+  box-shadow: 0 18px 46px rgba(9, 33, 28, .28);
+  backdrop-filter: blur(16px);
+}
+.global-footer-nav button {
+  height: 44px;
+  padding: 0 14px;
+  border-radius: 12px;
+  color: #aebdb7;
+  font-size: 11px;
+  transition: color var(--nv-transition), background var(--nv-transition), transform var(--nv-transition);
+}
+.global-footer-nav button:hover { color: #fff; background: rgba(255, 255, 255, .08); }
+.global-footer-nav button.active { color: var(--nv-primary-950); background: #fff; box-shadow: 0 5px 16px rgba(0, 0, 0, .18); }
+.global-footer-nav button:active { transform: scale(.98); }
+.global-footer-nav button svg { font-size: 16px; }
+
+/* Shared typography */
+:where(.mission-control, .module-page, .cs-app, .jl-page, .studyshield-page, .truthlens-page, .rf-app) h1 {
+  font-weight: 600;
+  letter-spacing: -.045em;
+  line-height: 1.06;
+}
+:where(.mission-control, .module-page, .cs-app, .jl-page, .studyshield-page, .truthlens-page, .rf-app) h2 {
+  font-weight: 650;
+  letter-spacing: -.025em;
+  line-height: 1.18;
+}
+:where(.mission-control, .module-page, .cs-app, .jl-page, .studyshield-page, .truthlens-page, .rf-app) p { line-height: 1.65; }
+:where(.kicker, .eyebrow, .jl-kicker, .ss-kicker, .tl-label, .crumb) {
+  color: var(--nv-primary-700);
+  font-family: inherit !important;
+  font-size: 9px;
+  font-weight: 750;
+  letter-spacing: .14em;
+  text-transform: uppercase;
+}
+
+/* Shared controls, including namespaced mission controls */
+:where(.module-page, .cs-app, .jl-page, .studyshield-page, .truthlens-page, .rf-app)
+  :where(input:not([type='checkbox']):not([type='radio']):not([type='range']), textarea, select) {
+  width: 100%;
+  min-height: 44px;
+  color: var(--nv-text);
+  background: var(--nv-surface);
+  border: 1px solid var(--nv-border-strong);
+  border-radius: var(--nv-radius-md);
+  transition: border-color var(--nv-transition), box-shadow var(--nv-transition), background var(--nv-transition);
+}
+:where(.module-page, .cs-app, .jl-page, .studyshield-page, .truthlens-page, .rf-app)
+  :where(input:not([type='checkbox']):not([type='radio']):not([type='range']), textarea, select):hover { border-color: #96aaa0; }
+:where(.module-page, .cs-app, .jl-page, .studyshield-page, .truthlens-page, .rf-app)
+  :where(input:not([type='checkbox']):not([type='radio']):not([type='range']), textarea, select):focus {
+  outline: none;
+  border-color: var(--nv-focus);
+  box-shadow: 0 0 0 4px rgba(45, 116, 98, .12);
+}
+:where(.module-page, .cs-app, .jl-page, .studyshield-page, .truthlens-page, .rf-app) textarea { line-height: 1.6; resize: vertical; }
+:where(.module-page, .cs-app, .jl-page, .studyshield-page, .truthlens-page, .rf-app) ::placeholder { color: #8a9791; opacity: 1; }
+
+:where(.primary, .ss-primary, .tl-primary, .jl-log-button) {
+  min-height: 44px;
+  border-radius: var(--nv-radius-md);
+  font-weight: 700;
+  box-shadow: 0 7px 18px rgba(16, 63, 55, .16);
+  transition: transform var(--nv-transition), background var(--nv-transition), box-shadow var(--nv-transition);
+}
+:where(.primary, .ss-primary, .tl-primary, .jl-log-button):hover { transform: translateY(-1px); box-shadow: 0 10px 24px rgba(16, 63, 55, .22); }
+:where(.primary, .ss-primary, .tl-primary, .jl-log-button):active { transform: translateY(0); }
+
+/* Shared surfaces */
+:where(.panel, .hero-card, .mission-card, .jl-panel, .jl-metrics article, .impact-card, .ss-form,
+  .ss-plan-metrics article, .ss-day, .ss-trace-list article, .tl-search-card, .tl-result, .tl-how > div,
+  .command-panel, .history-section, .canvas-panel, .left-panel, .right-panel) {
+  border-color: var(--nv-border);
+  box-shadow: var(--nv-shadow-sm);
+}
+:where(.mission-card, .impact-card, .ss-day, .tl-how > div) {
+  transition: transform var(--nv-transition), border-color var(--nv-transition), box-shadow var(--nv-transition);
+}
+:where(.mission-card, .impact-card, .ss-day, .tl-how > div):hover {
+  border-color: var(--nv-border-strong);
+  box-shadow: var(--nv-shadow-md);
+  transform: translateY(-2px);
+}
+
+:where(.jl-table, .ledger-table-panel table) { border-collapse: collapse; }
+:where(.jl-table, .ledger-table-panel table) thead { background: var(--nv-surface-muted); }
+:where(.jl-table, .ledger-table-panel table) th { color: var(--nv-text-muted); font-size: 10px; letter-spacing: .08em; }
+:where(.jl-table, .ledger-table-panel table) tbody tr { transition: background var(--nv-transition); }
+:where(.jl-table, .ledger-table-panel table) tbody tr:hover { background: var(--nv-primary-50); }
+
+.toast, .rf-toast { border: 1px solid var(--nv-border); border-radius: var(--nv-radius-md); box-shadow: var(--nv-shadow-lg); }
+.jl-modal, .tl-modal, .verifier-modal { border: 1px solid var(--nv-border); border-radius: var(--nv-radius-xl); box-shadow: var(--nv-shadow-lg); }
+.jl-modal-backdrop, .tl-modal-backdrop { backdrop-filter: blur(5px); }
+
+/* JusticeLedger keeps the shared subnav full-width while its dashboard remains
+   aligned to the same centered content measure as before. */
+.ledger-module .ledger-shell {
+  max-width: none;
+  margin: 0;
+  padding: 0;
+}
+.ledger-module .jl-page {
+  max-width: none;
+  min-height: 100vh;
+  margin: 0;
+  padding: 0 0 80px;
+}
+.ledger-module .jl-page > .secondary-navbar { width: 100%; }
+.ledger-module .jl-page > :not(.secondary-navbar):not(.jl-modal-backdrop) {
+  width: min(calc(100% - 76px), 1164px);
+  margin-right: auto;
+  margin-left: auto;
+}
+.ledger-module .jl-page > .jl-heading { margin-top: 52px; }
+
+@media (max-width: 1080px) {
+  .sn-center-badge { display: none; }
+  .secondary-navbar { align-items: center; flex-wrap: nowrap; }
+  .sn-actions { flex: 1 1 auto; overflow-x: auto; scrollbar-width: none; }
+  .sn-actions::-webkit-scrollbar { display: none; }
+  .sn-actions > * { flex: none; }
+  .sn-actions nav { min-width: max-content; }
+}
+
+@media (max-width: 760px) {
+  .global-header { height: 64px; padding: 0 14px; gap: 12px; }
+  .nirvoy-brand strong { font-size: 14px; }
+  .global-header-nav {
+    flex: 1;
+    justify-content: flex-start;
+    overflow-x: auto;
+    overscroll-behavior-inline: contain;
+    scrollbar-width: none;
+  }
+  .global-header-nav::-webkit-scrollbar { display: none; }
+  .global-header-nav button { flex: none; min-height: 36px; padding: 0 12px; }
+  .secondary-navbar { padding: 8px 14px; gap: 8px; }
+  .sn-brand { min-width: 0; }
+  .sn-icon { width: 34px; height: 34px; }
+  .sn-titles b { font-size: 14px; }
+  .sn-actions button { min-height: 32px; padding: 6px 9px; }
+  .global-content { padding-bottom: 88px; }
+  .global-footer-nav { bottom: 10px; max-width: calc(100vw - 16px); width: max-content; }
+  .global-footer-nav button { width: 42px; height: 42px; padding: 0; justify-content: center; gap: 0; font-size: 0; }
+  .global-footer-nav button svg { font-size: 18px; }
+  :where(.mission-control, .module-page, .cs-app, .jl-page, .studyshield-page, .truthlens-page, .rf-app) h1 { letter-spacing: -.035em; }
+  .ledger-module .jl-page { padding-bottom: 70px; }
+  .ledger-module .jl-page > :not(.secondary-navbar):not(.jl-modal-backdrop) { width: calc(100% - 36px); }
+  .ledger-module .jl-page > .jl-heading { margin-top: 35px; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
