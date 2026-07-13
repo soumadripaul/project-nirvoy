@@ -40,4 +40,18 @@ ingestionSchema.index({ rulebookId: 1, createdAt: -1 })
 const regenerationSchema = new Schema({ rulebookId: objectId('Rulebook', true), previousEmbeddingVersion: { type: String, required: true }, newEmbeddingVersion: { type: String, required: true }, status: { type: String, enum: jobs, default: 'PENDING' }, processedChunks: { type: Number, min: 0, default: 0 }, failedChunks: { type: Number, min: 0, default: 0 }, startedAt: Date, completedAt: Date }, options('embedding_regeneration_jobs'))
 regenerationSchema.index({ rulebookId: 1, newEmbeddingVersion: 1 }, { unique: true })
 
-module.exports = { RelationalRule: model('RelationalRule', ruleSchema), Rulebook: model('Rulebook', rulebookSchema), FactCheck: model('FactCheck', factCheckSchema), RuleIngestionJob: model('RuleIngestionJob', ingestionSchema), EmbeddingRegenerationJob: model('EmbeddingRegenerationJob', regenerationSchema) }
+const embeddingDocumentSchema = new Schema({
+  text: { type: String, required: true },
+  embedding: [{ type: Number, required: true }],
+  metadata: { type: Schema.Types.Mixed, default: {} },
+}, options('truthlens_embeddings'))
+embeddingDocumentSchema.index({ text: 1 })
+
+module.exports = {
+  RelationalRule: model('RelationalRule', ruleSchema),
+  Rulebook: model('Rulebook', rulebookSchema),
+  FactCheck: model('FactCheck', factCheckSchema),
+  RuleIngestionJob: model('RuleIngestionJob', ingestionSchema),
+  EmbeddingRegenerationJob: model('EmbeddingRegenerationJob', regenerationSchema),
+  TruthLensEmbedding: model('TruthLensEmbedding', embeddingDocumentSchema),
+}

@@ -6,6 +6,7 @@ import {
 } from 'react-icons/fi'
 import toast from 'react-hot-toast'
 import api from '../services/api'
+import { askTruthLensRag } from '../services/truthLensRagApi'
 import './StudyShieldPage.css'
 
 const day = (offset) => { const value = new Date(); value.setDate(value.getDate() + offset); return value.toISOString().slice(0, 10) }
@@ -41,9 +42,56 @@ function Review({ analysis, onPlan, planning }) {
   </section>
 }
 
+function RagAssistant() {
+  const [ragQuestion, setRagQuestion] = useState('')
+  const [ragAnswer, setRagAnswer] = useState('')
+  const [ragLoading, setRagLoading] = useState(false)
+  const [uploading, setUploading] = useState(false)
+  const [selectedFile, setSelectedFile] = useState(null)
+  const [uploadMessage, setUploadMessage] = useState('')
+
+  const askRag = async (event) => {
+    event?.preventDefault()
+    if (!ragQuestion.trim()) return
+    setRagLoading(true)
+    try {
+      const { answer } = await askTruthLensRag(ragQuestion.trim())
+      setRagAnswer(answer)
+    } catch (error) {
+      toast.error(error.response?.data?.error || 'Could not ask StudyShield RAG')
+    } finally {
+      setRagLoading(false)
+    }
+  }
+
+  const uploadPdf = async (event) => {
+    event?.preventDefault()
+    if (!selectedFile) return
+    const formData = new FormData()
+    formData.append('pdf', selectedFile)
+    setUploading(true)
+    setUploadMessage('')
+    try {
+      const { data } = await api.post('/rag/ingest-pdfs', formData, { headers: { 'Content-Type': 'multipart/form-data' } })
+      const chunkLabel = data.chunks ? `${data.chunks} chunks` : 'no chunks'
+      setUploadMessage(`Uploaded successfully · ${chunkLabel} indexed`)
+      toast.success(`PDF ingested · ${chunkLabel} indexed`)
+    } catch (error) {
+      const message = error.response?.data?.error || 'Could not upload the PDF'
+      setUploadMessage(message)
+      toast.error(message)
+    } finally {
+      setUploading(false)
+    }
+  }
+
+  return <section className="ss-rag-card"><div className="ss-rag-head"><div><span className="ss-kicker">MISSION 03 · RAG ASSISTANCE</span><h2>Ask the policy base before you lock the study plan.</h2></div><span className="ss-rag-pill">StudyShield AI</span></div><form className="ss-rag-form" onSubmit={askRag}><textarea value={ragQuestion} onChange={(e) => setRagQuestion(e.target.value)} rows="3" placeholder="Example: What is the attendance rule for final exams?" /><button className="ss-primary" disabled={ragLoading || !ragQuestion.trim()}>{ragLoading ? <FiRefreshCw className="spin" /> : <FiZap />} {ragLoading ? 'Thinking…' : 'Ask RAG'}</button></form><form className="ss-rag-upload-form" onSubmit={uploadPdf}><label className="ss-rag-upload"><input type="file" accept="application/pdf" onChange={(e) => setSelectedFile(e.target.files?.[0] || null)} /><span>{selectedFile ? selectedFile.name : 'Choose a PDF to ingest'}</span></label><button className="ss-primary" type="submit" disabled={uploading || !selectedFile}>{uploading ? <FiRefreshCw className="spin" /> : <FiDatabase />} {uploading ? 'Uploading…' : 'Upload PDF'}</button></form>{uploadMessage ? <div className="ss-rag-status">{uploadMessage}</div> : null}{ragAnswer ? <div className="ss-rag-answer"><b>Answer</b><p>{ragAnswer}</p></div> : null}</section>
+}
+
 function Setup({ curricula, form, setForm, analyze, loading }) {
   const [advanced, setAdvanced] = useState(false)
   return <section className="ss-build"><div className="ss-hero"><div><span className="ss-kicker">SYLLABUS INTELLIGENCE, NOT GUESSWORK</span><h1>Turn a long syllabus into a plan you can trust.</h1><p>StudyShield cross-references Kuddus’s syllabus with textbook chapters and past questions, removes non-examinable content, then balances the work before test day.</p></div><div className="ss-hero-proof"><div><FiDatabase /><b>Contextual RAG</b><small>128-dimensional local vector index</small></div><div><FiBookOpen /><b>Source-first decisions</b><small>Citation on every accepted topic</small></div><div><FiShield /><b>You approve the plan</b><small>Nothing activates automatically</small></div></div></div>
+    <RagAssistant />
     <form className="ss-form" onSubmit={analyze}><div className="ss-form-main"><div className="ss-step"><span>01</span><div><b>Paste Kuddus’s full syllabus</b><small>Long-form input · up to 20,000 characters</small></div></div><textarea required minLength="40" rows="11" value={form.syllabus} onChange={(e) => setForm({ ...form, syllabus: e.target.value })} placeholder="Paste the complete syllabus, teacher instructions, included chapters and exclusions…" /><div className="ss-char-count">{form.syllabus.length.toLocaleString()} / 20,000 characters</div>
       <button type="button" className="ss-advanced-toggle" onClick={() => setAdvanced(!advanced)}><FiDatabase /> Official material ingestion <span>{advanced ? 'Hide' : 'Add textbook & past questions'}</span><FiChevronDown className={advanced ? 'open' : ''} /></button>
       {advanced && <div className="ss-ingest"><label><span><FiBookOpen /> TEXTBOOK CHAPTER STRUCTURE</span><textarea rows="7" value={form.textbook} onChange={(e) => setForm({ ...form, textbook: e.target.value })} placeholder="Paste chapter headings and textbook content…" /></label><label><span><FiFileText /> PAST-QUESTION ARCHIVE</span><textarea rows="7" value={form.questions} onChange={(e) => setForm({ ...form, questions: e.target.value })} placeholder="Paste dated past questions…" /></label></div>}</div>

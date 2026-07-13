@@ -2,8 +2,8 @@ const store = require('../lib/store')
 const { truthLensStore } = require('../lib/truthLensStore')
 const { checkClaim } = require('../services/truthLensService')
 
-function check(request, response) {
-  try { return response.status(201).json(checkClaim(request.body.claim)) }
+async function check(request, response) {
+  try { return response.status(201).json(await checkClaim(request.body.claim)) }
   catch (error) { return response.status(error.status || 400).json({ error: error.message }) }
 }
 
@@ -21,9 +21,16 @@ function shared(request, response) {
   const entry = truthLensStore.shares.get(request.params.token)
   return entry ? response.json(entry) : response.status(404).json({ error: 'Shared validation not found.' })
 }
-function ingest(request, response) {
+async function ingest(request, response) {
   if (!request.body.text || String(request.body.text).trim().length < 20) return response.status(400).json({ error: 'Rulebook text is too short.' })
-  return response.status(201).json(truthLensStore.ingest(request.body))
+  const ingested = truthLensStore.ingest(request.body)
+  const stored = await require('../services/truthLensRagService').storeChunks(request.body.text, {
+    documentId: `rulebook-${Date.now()}`,
+    title: request.body.title || 'Administrative circular',
+    version: request.body.version || 'custom',
+    effectiveDate: request.body.effectiveDate || new Date().toISOString().slice(0, 10),
+  })
+  return response.status(201).json({ ...ingested, rag: { stored: stored.stored } })
 }
 function attach(request, response) {
   const entry = truthLensStore.history.find((item) => item.id === request.params.id)

@@ -1,4 +1,5 @@
 const { truthLensStore, normalize, tokenize, embedding } = require('../lib/truthLensStore')
+const { retrieveRelevantChunks, buildGroundedExplanation, storeChunks } = require('./truthLensRagService')
 
 const STOP = new Set(['the', 'and', 'that', 'with', 'from', 'this', 'have', 'school', 'student', 'students'])
 const dot = (a, b) => a.reduce((sum, value, index) => sum + value * b[index], 0)
@@ -14,7 +15,7 @@ function decompose(claim) {
   return claim.split(/\s+(?:and|but)\s+|[.;]+/i).map((part) => part.trim()).filter(Boolean).slice(0, 4)
 }
 
-function checkClaim(rawClaim) {
+async function checkClaim(rawClaim) {
   const claim = String(rawClaim || '').trim()
   if (claim.length < 8 || claim.length > 500) {
     const error = new Error('Enter a specific claim between 8 and 500 characters.')
@@ -49,19 +50,40 @@ function checkClaim(rawClaim) {
     ? Math.round(Math.min(99, 58 + top.retrievalScore * 32 + Math.max(0, margin) * 25))
     : Math.round(Math.max(12, top.retrievalScore * 55))
   const components = decompose(claim).map((component) => ({ component, matched: overlap(component, top.rule.quote) >= .3 }))
+  const evidence = await retrieveRelevantChunks(claim, { limit: 4 })
+  const grounded = await buildGroundedExplanation(claim, evidence)
+  const ragScore = evidence.length ? evidence.reduce((sum, item) => sum + (item.score || 0), 0) / evidence.length : 0
+  const ragBoost = supported ? Math.min(0.16, ragScore * 0.08) : 0
+  const adjustedConfidence = Math.min(99, Math.round(confidence + ragBoost * 100))
+  const adjustedVerdict = supported && evidence.length && ragScore >= 0.18 ? verdict : (supported ? verdict : verdict)
   const result = {
-    claim, verdict, confidence, contradictionScore, components,
+    claim, verdict: adjustedVerdict, confidence: adjustedConfidence, contradictionScore, components,
     confidenceExplanation: supported
-      ? `${top.best.exact ? 'Exact normalized match' : 'Hybrid lexical and semantic match'} with a ${Math.round(top.retrievalScore * 100)}% retrieval score and ${Math.round(margin * 100)}-point lead over the next rule.`
-      : `The best rule matched only ${Math.round(top.retrievalScore * 100)}%${margin < .025 ? ' and was too close to another section' : ''}. A binary verdict would not be reliable.`,
+      ? `${top.best.exact ? 'Exact normalized match' : 'Hybrid lexical and semantic match'} with a ${Math.round(top.retrievalScore * 100)}% retrieval score and ${Math.round(margin * 100)}-point lead over the next rule. ${grounded.answer}`
+      : `The best rule matched only ${Math.round(top.retrievalScore * 100)}%${margin < .025 ? ' and was too close to another section' : ''}. A binary verdict would not be reliable. ${grounded.answer}`,
     retrieval: {
       score: Math.round(top.retrievalScore * 100), semanticScore: Math.round(top.semanticScore * 100),
       matchType: top.best?.exact ? 'Exact normalized' : 'Hybrid semantic',
+      ragScore: evidence.length ? Math.round(ragScore * 100) : 0,
+      evidenceCount: evidence.length,
     },
     source: supported ? {
       ruleId: top.rule.id, title: top.rule.title, section: top.rule.section, page: top.rule.page,
       version: top.rule.version, effectiveDate: top.rule.effectiveDate, quote: top.rule.quote,
     } : null,
+    evidence: evidence.slice(0, 3).map((item) => ({
+      title: item.documentTitle || 'Rulebook excerpt',
+      excerpt: item.text,
+      section: item.sourceSection || '',
+      page: item.sourcePage || null,
+      ruleId: item.sourceRuleId || '',
+      score: item.score,
+    })),
+    rag: {
+      ...grounded,
+      evidenceCount: evidence.length,
+      ragScore: evidence.length ? Math.round(ragScore * 100) : 0,
+    },
     escalation: supported ? null : 'Ask the school administration to clarify this claim or upload the governing circular to TruthLens.',
   }
   return truthLensStore.addHistory(result)
