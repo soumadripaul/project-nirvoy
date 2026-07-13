@@ -4,11 +4,13 @@ const mongoose = require('mongoose')
 const connectDB = require("./config/db");
 const app = require('./src/app')
 const { port } = require('./src/config')
+const attachRescueSocket = require('./src/realtime/rescueSocket')
 
 let server
 async function start() {
   await connectDB()
   server = app.listen(port, () => console.log(`Server is running on port ${port}`))
+  attachRescueSocket(server, app)
 }
 
 async function shutdown(signal) {

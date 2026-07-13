@@ -9,28 +9,26 @@ rulebookSchema.index({ title: 1, version: 1 }, { unique: true }); rulebookSchema
 
 const factCheckSchema = new Schema({ claim: { type: String, required: true }, normalizedClaim: { type: String, required: true }, decomposedClaims: [String], result: { type: String, enum: ['TRUE', 'FALSE', 'INSUFFICIENT_EVIDENCE'], required: true }, confidence: { type: Number, required: true, min: 0, max: 1 }, confidenceExplanation: { type: String, required: true }, contradictionScore: { type: Number, min: 0, max: 1 }, retrievalScore: { type: Number, min: 0, max: 1 }, matchedRelationalRuleIds: [{ type: Schema.Types.ObjectId, ref: 'RelationalRule' }], retrievedChunkIds: [{ type: Schema.Types.ObjectId, ref: 'DocumentChunk' }], exactQuotation: { type: String }, rulebookVersion: { type: String, required: true }, sourceSection: String, sourcePage: { type: Number, min: 1 }, insufficientEvidenceReason: { type: String }, requestedBy: objectId('User'), attachedComplaintId: objectId('Complaint') }, options('fact_checks', { timestamps: { createdAt: true, updatedAt: false } }))
 
-factCheckSchema.pre('validate', function validateFactCheckRequirements(next) {
+factCheckSchema.pre('validate', function validateFactCheckRequirements() {
   const result = this.result
   const hasExactQuotation = typeof this.exactQuotation === 'string' && this.exactQuotation.trim().length > 0
   const hasReason = typeof this.insufficientEvidenceReason === 'string' && this.insufficientEvidenceReason.trim().length > 0
 
   if (result === 'INSUFFICIENT_EVIDENCE') {
     if (!hasReason) {
-      return next(new Error('insufficientEvidenceReason is required when result is INSUFFICIENT_EVIDENCE'))
+      throw new Error('insufficientEvidenceReason is required when result is INSUFFICIENT_EVIDENCE')
     }
     if (hasExactQuotation) {
-      return next(new Error('exactQuotation must be omitted when result is INSUFFICIENT_EVIDENCE'))
+      throw new Error('exactQuotation must be omitted when result is INSUFFICIENT_EVIDENCE')
     }
   } else {
     if (!hasExactQuotation) {
-      return next(new Error('exactQuotation is required for non-insufficient evidence results'))
+      throw new Error('exactQuotation is required for non-insufficient evidence results')
     }
     if (hasReason) {
-      return next(new Error('insufficientEvidenceReason must be omitted for non-insufficient evidence results'))
+      throw new Error('insufficientEvidenceReason must be omitted for non-insufficient evidence results')
     }
   }
-
-  next()
 })
 factCheckSchema.index({ normalizedClaim: 1 }); factCheckSchema.index({ result: 1, createdAt: -1 }); factCheckSchema.index({ rulebookVersion: 1, createdAt: -1 })
 

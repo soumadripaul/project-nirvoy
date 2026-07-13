@@ -7,7 +7,10 @@ const requireRole = (role) => (request, response, next) => {
     const token = getBearerToken(request)
     request.auth = verifyToken(token)
     if (request.auth.role !== role) throw new Error('Invalid role')
-    if (role === 'student') request.credentialHash = sha256(token)
+    // Derive the anonymous database key from the stable pseudonymous subject,
+    // not from the short-lived token. This keeps a student's own reports
+    // available after login issues a fresh token without exposing their roll.
+    if (role === 'student') request.credentialHash = sha256(request.auth.sub)
     next()
   } catch {
     const error = role === 'student'

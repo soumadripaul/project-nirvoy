@@ -1,43 +1,89 @@
-const store = require('../lib/store')
 const { truthLensStore } = require('../lib/truthLensStore')
+const { Complaint } = require('../models/shadowStrike')
+const { FactCheck, RelationalRule } = require('../models/truthLens')
 const { checkClaim } = require('../services/truthLensService')
+const { createAnonymousReporterKey } = require('../services/hashingService')
+const normalizeText = require('../utils/normalizeText')
 
-async function check(request, response) {
-  try { return response.status(201).json(await checkClaim(request.body.claim)) }
-  catch (error) { return response.status(error.status || 400).json({ error: error.message }) }
+function publicFactCheck(document) {
+  const item = document.toObject ? document.toObject() : document
+  const hasSource = item.result !== 'INSUFFICIENT_EVIDENCE' && item.exactQuotation
+  return {
+    id: String(item._id), claim: item.claim, verdict: item.result, confidence: Math.round(item.confidence * 100),
+    contradictionScore: Math.round((item.contradictionScore || 0) * 100), components: (item.decomposedClaims || []).map((component) => ({ component, matched: hasSource })),
+    confidenceExplanation: item.confidenceExplanation,
+    retrieval: { score: Math.round((item.retrievalScore || 0) * 100), semanticScore: Math.round((item.retrievalScore || 0) * 100), matchType: hasSource ? 'Stored citation' : 'Insufficient evidence' },
+    source: hasSource ? { ruleId: 'ATLAS', title: 'Official rulebook', section: item.sourceSection || 'Referenced section', page: item.sourcePage || 1, version: item.rulebookVersion, effectiveDate: '', quote: item.exactQuotation } : null,
+    escalation: hasSource ? null : item.insufficientEvidenceReason,
+    checkedAt: item.createdAt,
+  }
 }
 
-function history(_request, response) { response.json(truthLensStore.history) }
-function rules(_request, response) {
-  response.json(truthLensStore.rules.map(({ embedding, normalizedQuote, assertions, ...rule }) => ({ ...rule, assertionCount: assertions.length })))
+async function check(request, response, next) {
+  try {
+    const result = checkClaim(request.body.claim)
+    const fact = await FactCheck.create({
+      claim: result.claim, normalizedClaim: normalizeText(result.claim), decomposedClaims: result.components?.map((item) => item.component) || [],
+      result: result.verdict, confidence: result.confidence / 100, confidenceExplanation: result.confidenceExplanation,
+      contradictionScore: result.contradictionScore / 100, retrievalScore: result.retrieval.score / 100,
+      exactQuotation: result.source?.quote, rulebookVersion: result.source?.version || '2026.1', sourceSection: result.source?.section,
+      sourcePage: result.source?.page, insufficientEvidenceReason: result.source ? undefined : result.escalation,
+    })
+    response.status(201).json(publicFactCheck(fact))
+  } catch (error) {
+    if (error.status) return response.status(error.status).json({ error: error.message })
+    next(error)
+  }
 }
-function share(request, response) {
-  const entry = truthLensStore.history.find((item) => item.id === request.params.id)
-  if (!entry) return response.status(404).json({ error: 'Fact check not found.' })
-  const token = truthLensStore.createShare(entry)
-  return response.status(201).json({ token, path: `#/truthlens/share/${token}` })
+
+async function history(_request, response, next) {
+  try { response.json((await FactCheck.find().sort({ createdAt: -1 }).limit(100).lean()).map(publicFactCheck)) }
+  catch (error) { next(error) }
 }
+
+async function rules(_request, response, next) {
+  try {
+    const rules = await RelationalRule.find({ active: true }).sort({ ruleCode: 1 }).lean()
+    response.json(rules.map((rule) => ({ id: rule.ruleCode, title: rule.title, section: rule.section, page: rule.pageNumber, version: rule.version, quote: rule.ruleText, assertionCount: rule.claimPatterns.length })))
+  } catch (error) { next(error) }
+}
+
+async function share(request, response, next) {
+  try {
+    const document = await FactCheck.findById(request.params.id).lean()
+    if (!document) return response.status(404).json({ error: 'Fact check not found.' })
+    const token = truthLensStore.createShare(publicFactCheck(document))
+    response.status(201).json({ token, path: `#/truthlens/share/${token}` })
+  } catch (error) {
+    if (error.name === 'CastError') return response.status(404).json({ error: 'Fact check not found.' })
+    next(error)
+  }
+}
+
 function shared(request, response) {
   const entry = truthLensStore.shares.get(request.params.token)
   return entry ? response.json(entry) : response.status(404).json({ error: 'Shared validation not found.' })
 }
-async function ingest(request, response) {
+
+function ingest(request, response) {
   if (!request.body.text || String(request.body.text).trim().length < 20) return response.status(400).json({ error: 'Rulebook text is too short.' })
-  const ingested = truthLensStore.ingest(request.body)
-  const stored = await require('../services/truthLensRagService').storeChunks(request.body.text, {
-    documentId: `rulebook-${Date.now()}`,
-    title: request.body.title || 'Administrative circular',
-    version: request.body.version || 'custom',
-    effectiveDate: request.body.effectiveDate || new Date().toISOString().slice(0, 10),
-  })
-  return response.status(201).json({ ...ingested, rag: { stored: stored.stored } })
+  return response.status(201).json(truthLensStore.ingest(request.body))
 }
-function attach(request, response) {
-  const entry = truthLensStore.history.find((item) => item.id === request.params.id)
-  const complaint = store.complaints.find((item) => item.id === request.body.complaintId && item.credentialHash === request.credentialHash)
-  if (!entry || !complaint) return response.status(404).json({ error: 'Fact check or complaint not found.' })
-  complaint.truthLensChecks = [...(complaint.truthLensChecks || []), entry.id]
-  return response.json({ attached: true, complaintId: complaint.id, factCheckId: entry.id })
+
+async function attach(request, response, next) {
+  try {
+    const fact = await FactCheck.findById(request.params.id).select('_id').lean()
+    if (!fact) return response.status(404).json({ error: 'Fact check or complaint not found.' })
+    const complaint = await Complaint.findOneAndUpdate(
+      { _id: request.body.complaintId, anonymousReporterKey: createAnonymousReporterKey(request.credentialHash), softDeleted: false },
+      { $addToSet: { truthLensCheckIds: String(fact._id) } }, { returnDocument: 'after' },
+    )
+    if (!complaint) return response.status(404).json({ error: 'Fact check or complaint not found.' })
+    response.json({ attached: true, complaintId: String(complaint._id), factCheckId: String(fact._id) })
+  } catch (error) {
+    if (error.name === 'CastError') return response.status(404).json({ error: 'Fact check or complaint not found.' })
+    next(error)
+  }
 }
 
 module.exports = { check, history, rules, share, shared, ingest, attach }
