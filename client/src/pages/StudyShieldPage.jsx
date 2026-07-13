@@ -85,12 +85,13 @@ function RagAssistant() {
     setUploading(true)
     setUploadMessage('')
     try {
-      const { data } = await api.post('/rag/ingest-pdfs', formData, { headers: { 'Content-Type': 'multipart/form-data' } })
-      const chunkLabel = data.chunks ? `${data.chunks} chunks` : 'no chunks'
+      const { data } = await api.post('/rag/ingest-pdfs', formData)
+      if (!data.chunks) throw new Error(data.warning || 'The PDF contained no readable text to index.')
+      const chunkLabel = `${data.chunks} chunks`
       setUploadMessage(`Uploaded successfully · ${chunkLabel} indexed`)
       toast.success(`PDF ingested · ${chunkLabel} indexed`)
     } catch (error) {
-      const message = error.response?.data?.error || 'Could not upload the PDF'
+      const message = error.response?.data?.error || error.message || 'Could not upload the PDF'
       setUploadMessage(message)
       toast.error(message)
     } finally {

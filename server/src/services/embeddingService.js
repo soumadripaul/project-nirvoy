@@ -40,6 +40,7 @@ async function generateEmbedding(text) {
         const output = await model(String(text), { pooling: 'mean', normalize: true })
         const data = output?.data || output?.tolist?.() || output
         if (Array.isArray(data)) return data
+        if (ArrayBuffer.isView(data)) return Array.from(data)
         if (Array.isArray(data?.data)) return data.data
         if (Array.isArray(data?.tolist)) return data.tolist
         if (Array.isArray(output?.tolist?.())) return output.tolist()

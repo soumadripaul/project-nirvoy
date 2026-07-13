@@ -2,6 +2,8 @@ const { truthLensStore } = require('../lib/truthLensStore')
 const { Complaint } = require('../models/shadowStrike')
 const { FactCheck, RelationalRule } = require('../models/truthLens')
 const { checkClaim } = require('../services/truthLensService')
+const { answerQuestion } = require('../services/ragService')
+const { storeChunks } = require('../services/truthLensRagService')
 const { createAnonymousReporterKey } = require('../services/hashingService')
 const normalizeText = require('../utils/normalizeText')
 
@@ -21,7 +23,7 @@ function publicFactCheck(document) {
 
 async function check(request, response, next) {
   try {
-    const result = checkClaim(request.body.claim)
+    const result = await checkClaim(request.body.claim)
     const fact = await FactCheck.create({
       claim: result.claim, normalizedClaim: normalizeText(result.claim), decomposedClaims: result.components?.map((item) => item.component) || [],
       result: result.verdict, confidence: result.confidence / 100, confidenceExplanation: result.confidenceExplanation,
@@ -33,6 +35,18 @@ async function check(request, response, next) {
   } catch (error) {
     if (error.status) return response.status(error.status).json({ error: error.message })
     next(error)
+  }
+}
+
+async function ask(request, response, next) {
+  try {
+    const question = String(request.body?.question || '').trim()
+    if (question.length < 3 || question.length > 1000) {
+      return response.status(400).json({ error: 'Enter a question between 3 and 1,000 characters.' })
+    }
+    return response.json(await answerQuestion(question))
+  } catch (error) {
+    return next(error)
   }
 }
 
@@ -65,9 +79,20 @@ function shared(request, response) {
   return entry ? response.json(entry) : response.status(404).json({ error: 'Shared validation not found.' })
 }
 
-function ingest(request, response) {
+async function ingest(request, response, next) {
   if (!request.body.text || String(request.body.text).trim().length < 20) return response.status(400).json({ error: 'Rulebook text is too short.' })
-  return response.status(201).json(truthLensStore.ingest(request.body))
+  try {
+    const indexed = await storeChunks(request.body.text, {
+      documentId: `admin-${Date.now()}`,
+      title: request.body.title || 'Administrative circular',
+      version: request.body.version || 'custom',
+      effectiveDate: request.body.effectiveDate || new Date().toISOString().slice(0, 10),
+    })
+    const result = truthLensStore.ingest(request.body)
+    return response.status(201).json({ ...result, indexedChunks: indexed.stored })
+  } catch (error) {
+    return next(error)
+  }
 }
 
 async function attach(request, response, next) {
@@ -86,4 +111,4 @@ async function attach(request, response, next) {
   }
 }
 
-module.exports = { check, history, rules, share, shared, ingest, attach }
+module.exports = { check, ask, history, rules, share, shared, ingest, attach }

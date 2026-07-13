@@ -4,6 +4,7 @@ const { requireStudent, requireVerifier } = require('../middleware/auth')
 
 const router = express.Router()
 router.post('/check', controller.check)
+router.post('/ask', controller.ask)
 router.get('/history', controller.history)
 router.get('/rules', controller.rules)
 router.post('/history/:id/share', controller.share)

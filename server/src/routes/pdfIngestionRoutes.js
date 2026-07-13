@@ -1,8 +1,8 @@
 const express = require('express')
 const controller = require('../controllers/pdfIngestionController')
-const upload = require('../middleware/upload')
+const pdfUpload = require('../middleware/pdfUpload')
 
 const router = express.Router()
-router.post('/ingest-pdfs', upload.single('pdf'), controller.ingestPdfs)
+router.post('/ingest-pdfs', pdfUpload.single('pdf'), controller.ingestPdfs)
 
 module.exports = router

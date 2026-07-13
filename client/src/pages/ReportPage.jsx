@@ -10,11 +10,30 @@ function ReportPage({ onSubmitted }) {
   const [form, setForm] = useState(initialForm)
   const [file, setFile] = useState(null)
   const [loading, setLoading] = useState(false)
+  const [errors, setErrors] = useState({})
 
-  const updateForm = (field, value) => setForm((current) => ({ ...current, [field]: value }))
+  const updateForm = (field, value) => {
+    setForm((current) => ({ ...current, [field]: value }))
+    setErrors((current) => ({ ...current, [field]: '' }))
+  }
+
+  const validate = () => {
+    const nextErrors = {}
+    if (!form.category) nextErrors.category = 'Choose an incident category.'
+    if (!form.incidentDate) nextErrors.incidentDate = 'Choose the incident date.'
+    if (form.description.trim().length < 20) nextErrors.description = 'Add at least 20 characters to the description.'
+    return nextErrors
+  }
 
   const submit = async (event) => {
     event.preventDefault()
+    const nextErrors = validate()
+    if (Object.keys(nextErrors).length) {
+      setErrors(nextErrors)
+      toast.error(Object.values(nextErrors)[0])
+      return
+    }
+
     setLoading(true)
     const body = new FormData()
     Object.entries(form).forEach(([key, value]) => body.append(key, value))
@@ -25,6 +44,7 @@ function ReportPage({ onSubmitted }) {
       toast.success(`Report ${data.id} submitted securely.`)
       setForm(initialForm)
       setFile(null)
+      setErrors({})
       onSubmitted()
     } catch (error) {
       toast.error(error.response?.data?.error || 'Submission failed.')
@@ -39,15 +59,16 @@ function ReportPage({ onSubmitted }) {
         <div><p className="kicker">ENCRYPTED INTAKE</p><h1>File an anonymous report</h1><p>Be specific and factual. Your description is encrypted before storage.</p></div>
         <span className="secure-chip"><FiLock /> AES-256 protected</span>
       </div>
-      <form className="report-form panel" onSubmit={submit}>
+      <form className="report-form panel" onSubmit={submit} noValidate>
         <div className="form-section">
           <span className="section-num">01</span>
           <div><h2>Classify the incident</h2><p>Select the category that best describes what happened.</p>
             <div className="category-grid">{categories.map((category) => (
-              <button type="button" key={category.name} className={form.category === category.name ? 'selected' : ''} onClick={() => updateForm('category', category.name)}>
+              <button type="button" key={category.name} className={form.category === category.name ? 'selected' : ''} onClick={() => updateForm('category', category.name)} aria-pressed={form.category === category.name}>
                 <span style={{ color: category.color }}>{category.icon}</span>{category.name}<FiCheck />
               </button>
             ))}</div>
+            {errors.category && <p className="field-error" role="alert">{errors.category}</p>}
           </div>
         </div>
         <div className="divider" />
@@ -61,9 +82,12 @@ function ReportPage({ onSubmitted }) {
               type="date"
               value={form.incidentDate}
               onInput={(event) => updateForm('incidentDate', event.currentTarget.value)}
-              required
+              aria-invalid={Boolean(errors.incidentDate)}
+              aria-describedby={errors.incidentDate ? 'shadow-incident-date-error' : undefined}
             />
-            <label>Description<textarea rows="6" value={form.description} maxLength="3000" onChange={(event) => updateForm('description', event.target.value)} placeholder="State what happened, where it occurred, and any context a verifier needs…" required /><small>{form.description.length}/3000 · Minimum 20 characters</small></label>
+            {errors.incidentDate && <p className="field-error" id="shadow-incident-date-error" role="alert">{errors.incidentDate}</p>}
+            <label>Description<textarea rows="6" value={form.description} maxLength="3000" onChange={(event) => updateForm('description', event.target.value)} placeholder="State what happened, where it occurred, and any context a verifier needs…" aria-invalid={Boolean(errors.description)} aria-describedby={errors.description ? 'shadow-description-error' : undefined} /><small>{form.description.length}/3000 · Minimum 20 characters</small></label>
+            {errors.description && <p className="field-error" id="shadow-description-error" role="alert">{errors.description}</p>}
           </div>
         </div>
         <div className="divider" />
@@ -76,7 +100,7 @@ function ReportPage({ onSubmitted }) {
         </div>
         <div className="submit-row">
           <div><FiLock /><span><b>Anonymous eligibility credential</b>No identity field is attached to this report.</span></div>
-          <button className="primary" disabled={loading || !form.category || !form.incidentDate || form.description.trim().length < 20}>{loading ? 'Encrypting & submitting…' : <>Submit securely <FiArrowRight /></>}</button>
+          <button type="submit" className="primary" disabled={loading}>{loading ? 'Encrypting & submitting…' : <>Submit securely <FiArrowRight /></>}</button>
         </div>
       </form>
     </div>

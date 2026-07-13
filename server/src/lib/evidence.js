@@ -37,9 +37,17 @@ function stripPng(buffer) {
 
 function sanitizeEvidence(file) {
   if (!file) return null
-  if (file.mimetype === 'image/jpeg') return { data: stripJpeg(file.buffer), mime: file.mimetype }
-  if (file.mimetype === 'image/png') return { data: stripPng(file.buffer), mime: file.mimetype }
-  throw new Error('Evidence must be a JPEG or PNG image')
+  try {
+    if (file.mimetype === 'image/jpeg') return { data: stripJpeg(file.buffer), mime: file.mimetype }
+    if (file.mimetype === 'image/png') return { data: stripPng(file.buffer), mime: file.mimetype }
+  } catch {
+    const error = new Error('Photo evidence is not a valid JPEG or PNG image.')
+    error.status = 400
+    throw error
+  }
+  const error = new Error('Photo evidence must be a JPEG or PNG image.')
+  error.status = 400
+  throw error
 }
 
 module.exports = { sanitizeEvidence, stripJpeg, stripPng }

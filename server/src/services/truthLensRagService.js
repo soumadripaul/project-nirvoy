@@ -1,5 +1,6 @@
 const mongoose = require('mongoose')
 const Groq = require('groq-sdk')
+const { TruthLensEmbedding } = require('../models/truthLens')
 
 const DEFAULT_DIMENSIONS = 384
 const DEFAULT_INDEX_NAME = process.env.MONGODB_VECTOR_INDEX || 'truthlens_vector_index'
@@ -112,6 +113,7 @@ async function embedText(value) {
         const output = await model(String(value || ''), { pooling: 'mean', normalize: true })
         const data = output?.data || output?.tolist?.() || output
         if (Array.isArray(data)) return data
+        if (ArrayBuffer.isView(data)) return Array.from(data)
         if (Array.isArray(data?.data)) return data.data
         if (Array.isArray(data?.tolist)) return data.tolist
         if (Array.isArray(output?.tolist?.())) return output.tolist()
@@ -158,7 +160,9 @@ async function ensureVectorIndex() {
     const db = mongoose.connection.db
     const collection = db.collection('truthlens_chunks')
     try {
-        const indexes = await collection.listIndexes().toArray()
+        const indexes = typeof collection.listSearchIndexes === 'function'
+            ? await collection.listSearchIndexes().toArray()
+            : []
         if (indexes.some((item) => item.name === DEFAULT_INDEX_NAME)) return true
         await db.command({
             createSearchIndexes: 'truthlens_chunks',
@@ -172,8 +176,44 @@ async function ensureVectorIndex() {
         })
         return true
     } catch (error) {
+        if (/already exists|duplicate/i.test(error.message)) return true
         return false
     }
+}
+
+async function retrieveLegacyChunks(query, queryEmbedding, limit) {
+    if (mongoose.connection.readyState !== 1) return []
+    try {
+        const legacy = await TruthLensEmbedding.find({}).lean()
+        const normalized = legacy.map((item) => ({
+            text: item.text,
+            embedding: item.embedding,
+            documentId: `legacy:${item.metadata?.sourceFile || item._id}`,
+            documentTitle: item.metadata?.sourceFile || 'Imported PDF',
+            chunkIndex: item.metadata?.chunkIndex || 0,
+            sourceSection: '',
+            sourcePage: 0,
+            sourceRuleId: '',
+        }))
+        const semantic = rankChunks(query, normalized, queryEmbedding)
+        const deterministic = rankChunks(query, normalized, fallbackEmbedding(query))
+        return mergeRankedChunks(semantic, deterministic, limit)
+    } catch (error) {
+        return []
+    }
+}
+
+function mergeRankedChunks(primary = [], legacy = [], limit = 4) {
+    const seen = new Set()
+    return [...primary, ...legacy]
+        .sort((left, right) => Number(right.score || 0) - Number(left.score || 0))
+        .filter((item) => {
+            const key = `${item.documentTitle || ''}:${item.chunkIndex || 0}:${item.text || ''}`
+            if (seen.has(key)) return false
+            seen.add(key)
+            return true
+        })
+        .slice(0, limit)
 }
 
 async function storeChunks(text, metadata = {}) {
@@ -198,22 +238,23 @@ async function storeChunks(text, metadata = {}) {
         })
     }
 
-    if (mongoose.connection.readyState === 1) {
-        try {
-            await TruthLensChunk.deleteMany({ documentId })
-            await TruthLensChunk.insertMany(docs, { ordered: false })
-        } catch (error) {
-            console.warn('truthLens chunk persistence failed:', error.message)
-        }
+    if (mongoose.connection.readyState !== 1) {
+        const error = new Error('MongoDB is not connected; the document could not be indexed.')
+        error.status = 503
+        throw error
     }
 
-    return { stored: docs.length, chunks: docs }
+    await TruthLensChunk.deleteMany({ documentId })
+    await TruthLensChunk.insertMany(docs, { ordered: false })
+
+    return { stored: docs.length, chunks: docs, persisted: true }
 }
 
 async function retrieveRelevantChunks(query, { limit = 4 } = {}) {
     const normalizedQuery = normalizeText(query)
     if (!normalizedQuery) return []
     const queryEmbedding = await embedText(normalizedQuery)
+    const legacy = await retrieveLegacyChunks(normalizedQuery, queryEmbedding, limit)
 
     if (mongoose.connection.readyState === 1) {
         try {
@@ -232,7 +273,10 @@ async function retrieveRelevantChunks(query, { limit = 4 } = {}) {
                     },
                     { $project: { _id: 0, documentId: 1, documentTitle: 1, version: 1, effectiveDate: 1, chunkIndex: 1, text: 1, sourceSection: 1, sourcePage: 1, sourceRuleId: 1, score: { $meta: 'searchScore' } } },
                 ]).toArray()
-                if (results?.length) return results.map((item) => ({ ...item, score: Number(item.score || 0) }))
+                if (results?.length) {
+                    const ranked = results.map((item) => ({ ...item, score: Number(item.score || 0) }))
+                    return mergeRankedChunks(ranked, legacy, limit)
+                }
             }
         } catch (error) {
             // fall back to in-process ranking below
@@ -241,9 +285,9 @@ async function retrieveRelevantChunks(query, { limit = 4 } = {}) {
 
     try {
         const persisted = await TruthLensChunk.find({}).lean()
-        return rankChunks(normalizedQuery, persisted, queryEmbedding).slice(0, limit)
+        return mergeRankedChunks(rankChunks(normalizedQuery, persisted, queryEmbedding), legacy, limit)
     } catch (error) {
-        return []
+        return legacy
     }
 }
 

@@ -6,7 +6,7 @@
   "scripts": {
     "dev": "nodemon server.js",
     "start": "node server.js",
-    "test": "node test/security.test.js && node test/studyShield.test.js && node test/databaseModels.test.js",
+    "test": "node test/security.test.js && node test/uploadMiddleware.test.js && node test/truthLensRag.test.js && node test/studyShield.test.js && node test/databaseModels.test.js",
     "db:init": "node src/scripts/initializeDatabase.js",
     "db:seed": "node src/scripts/seedDatabase.js",
     "db:verify": "node src/scripts/verifyDatabase.js",

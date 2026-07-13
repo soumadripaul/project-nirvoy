@@ -6,3 +6,113 @@ main{max-width:1536px;margin:auto;padding:34px 28px 55px}.page-head{display:flex
 .toast{position:fixed;top:82px;left:50%;transform:translateX(-50%);z-index:80;background:#183d32;color:white;border-radius:9px;padding:11px 15px;font-size:9px;font-weight:700;box-shadow:0 12px 35px rgba(10,35,27,.25);display:flex;align-items:center;gap:7px}.toast svg{color:var(--lime)}.modal-backdrop{position:fixed;inset:0;background:rgba(15,31,25,.56);z-index:60;display:grid;place-items:center;padding:30px;backdrop-filter:blur(5px)}.student-modal{width:620px;max-height:82vh;background:#f7f9f6;border-radius:16px;padding:22px;box-shadow:0 30px 80px rgba(8,24,18,.25);display:flex;flex-direction:column}.modal-head{display:flex;justify-content:space-between;align-items:flex-start}.modal-head p,.settings-drawer>p{font:7px 'DM Mono';letter-spacing:1.2px;color:#668073;margin:0}.modal-head h2,.settings-drawer h2{font-size:22px;margin:5px 0 14px}.modal-head h2 span{font-size:9px;background:#e4eae5;padding:3px 6px;border-radius:10px;color:#718078}.modal-head button,.drawer-close{border:0;background:#e7ece8;border-radius:8px;width:30px;height:30px}.modal-actions{display:flex;justify-content:flex-end;gap:7px;margin-bottom:12px}.modal-actions>button{border:1px solid var(--line);background:#fff;border-radius:8px;padding:9px 12px;font-size:8px;font-weight:700;display:flex;align-items:center;gap:6px}.modal-actions .small{background:var(--forest);padding:9px 12px}.student-list{overflow:auto;background:white;border:1px solid var(--line);border-radius:10px}.student-list article{display:grid;grid-template-columns:30px 1fr auto 25px;align-items:center;gap:8px;padding:9px 11px;border-bottom:1px solid #edf0ed}.student-list article>span:nth-child(2) b{display:block;font-size:8px}.student-list article>span:nth-child(2) small{font-size:7px;color:#89958f}.student-list .needs{display:flex;gap:4px}.needs span{font-size:6px;color:#587567;background:#eef3ef;padding:4px 5px;border-radius:6px;display:flex;gap:3px;align-items:center}.student-list article>button{border:0;background:transparent;color:#a2aaa6}.csv-tip{font-size:7px;color:#73817a;padding-top:10px;display:flex;gap:5px;align-items:center}.settings-drawer{position:fixed;right:0;top:0;bottom:0;width:340px;background:#fff;z-index:50;box-shadow:-20px 0 60px rgba(10,35,25,.15);padding:80px 30px 30px}.drawer-close{position:absolute;right:20px;top:20px}.settings-drawer label{font-family:'Manrope';display:block;margin:22px 0}.settings-drawer label>span{display:block;font-size:9px;font-weight:700;margin-bottom:7px}.settings-drawer input{width:100%;accent-color:var(--forest)}.wide{width:100%}
 @media(max-width:1280px){.planner{grid-template-columns:230px minmax(650px,1fr) 270px}.topbar{padding:0 20px}.wordmark{width:220px}main{padding-left:18px;padding-right:18px}.classroom{margin:12px;padding-left:18px;padding-right:18px}.desk-grid{gap:15px 7px}.student-info b{font-size:6.5px}}
 @media print{body{min-width:0}.topbar,.left-panel,.right-panel,.page-head,.canvas-toolbar,.candidate-bar,.canvas-tip,.seat-lock{display:none!important}.cs-app,main,.planner,.canvas-panel{background:white!important;padding:0!important;margin:0!important;border:0!important;box-shadow:none!important}.planner{display:block;min-height:0}.classroom{margin:0;border:0;min-height:95vh}.sight-line{display:block}.occupied{break-inside:avoid}}
+
+/* ClearSight readability: lift only the smallest type without changing the layout. */
+.cs-app {
+  --cs-type-micro: 7px;
+  --cs-type-xs: 8px;
+  --cs-type-sm: 9px;
+  --cs-type-md: 10px;
+  --cs-type-lg: 11px;
+  --cs-type-body: 12px;
+}
+
+.cs-app :is(
+  .front-label span,
+  .board-surface,
+  .podium,
+  .occupied em,
+  .score-top > span,
+  .score-ring small,
+  .compare span,
+  .passed,
+  .constraint-list small,
+  .sight-title small,
+  .sight-title em,
+  .sight-card > p,
+  .conflict-card small
+) { font-size: var(--cs-type-micro); }
+
+.cs-app :is(
+  .head-stats span,
+  .config-section > label,
+  .mode-section > label,
+  .mode-cards small,
+  .legend,
+  .student-avatar,
+  .mini-avatar,
+  .student-info b,
+  .student-info small,
+  .blocked b,
+  .blocked small,
+  .empty-desk span,
+  .aisle-label,
+  .canvas-tip,
+  .candidate-bar > div > span,
+  .candidate-bar > div button,
+  .rotation,
+  .score-delta,
+  .score-main p,
+  .constraint-list b,
+  .constraint-list strong,
+  .sight-visual span,
+  .conflict-card p,
+  .conflict-card button,
+  .modal-head p,
+  .settings-drawer > p,
+  .student-list article > span:nth-child(2) small,
+  .needs span,
+  .csv-tip
+) { font-size: var(--cs-type-xs); }
+
+.cs-app :is(
+  .wordmark small,
+  .class-title span,
+  .ghost > span,
+  .crumb,
+  .panel-title > div > span,
+  .report-head > div > span,
+  .panel-title small,
+  .report-head small,
+  .dimension-row span,
+  .dimension-row small,
+  .stepper-row span,
+  .capacity,
+  .segmented button,
+  .hint,
+  .mode-cards b,
+  .save-template,
+  .view-tabs button,
+  .seat-number,
+  .compare b,
+  .sight-title b,
+  .conflict-card b,
+  .modal-actions > button,
+  .student-list article > span:nth-child(2) b
+) { font-size: var(--cs-type-sm); }
+
+.cs-app :is(
+  .head-stats b,
+  .config-section select,
+  .settings-drawer select,
+  .toast,
+  .modal-head h2 span,
+  .settings-drawer label > span
+) { font-size: var(--cs-type-md); }
+
+.cs-app :is(
+  .export,
+  .template-menu > b,
+  .template-menu button,
+  .primary,
+  .dimension-row > i,
+  .score-main > div:last-child > b
+) { font-size: var(--cs-type-lg); }
+
+.cs-app :is(
+  .class-title b,
+  .ghost,
+  .page-head > div > p:last-child,
+  .panel-title b,
+  .report-head b
+) { font-size: var(--cs-type-body); }

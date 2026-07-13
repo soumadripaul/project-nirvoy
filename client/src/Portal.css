@@ -358,6 +358,8 @@
 .shadow-gateway .credential-block code{margin:0;text-align:left;color:#102d27;font-size:18px;font-weight:800;letter-spacing:.08em;overflow-wrap:anywhere}
 .shadow-gateway .credential-block button{width:38px;height:38px;flex:none;border:1px solid #d2dbd5;border-radius:10px;background:white;color:#24695a;display:grid;place-items:center}
 .shadow-gateway .credential-block button:hover{background:#eef6f3}
+.shadow-content .field-error{margin:8px 0 0;color:#b33a32;font-size:10px;font-weight:700}
+.shadow-content [aria-invalid="true"]{border-color:#c9534a!important;box-shadow:0 0 0 3px rgba(201,83,74,.1)}
 .shadow-gateway .one-time-warning{margin-top:2px;background:#fff5df;color:#735820}
 .shadow-gateway .one-time-warning>svg{color:#a15c00}
 .shadow-gateway .one-time-warning b{color:#5c4518}

@@ -1,36 +1,12 @@
 const fs = require('fs')
 const path = require('path')
-const mongoose = require('mongoose')
 const pdfParse = require('pdf-parse')
-const { TruthLensEmbedding } = require('../models/truthLens')
-const { generateEmbedding, DIMENSIONS } = require('./embeddingService')
+const { storeChunks } = require('./truthLensRagService')
 
 const DATA_DIR = path.resolve(__dirname, '../../data')
-const DEFAULT_CHUNK_SIZE = 600
-const DEFAULT_CHUNK_OVERLAP = 80
 
 function normalizeText(value = '') {
     return String(value || '').replace(/\s+/g, ' ').trim()
-}
-
-function splitIntoChunks(text, { chunkSize = DEFAULT_CHUNK_SIZE, chunkOverlap = DEFAULT_CHUNK_OVERLAP } = {}) {
-    const normalized = normalizeText(text)
-    if (!normalized) return []
-
-    const words = normalized.split(/\s+/).filter(Boolean)
-    const chunks = []
-    let start = 0
-
-    while (start < words.length) {
-        const end = Math.min(words.length, start + chunkSize)
-        const chunkWords = words.slice(start, end)
-        const chunkText = chunkWords.join(' ')
-        if (chunkText.length >= 80) chunks.push(chunkText)
-        if (end >= words.length) break
-        start += Math.max(1, chunkSize - chunkOverlap)
-    }
-
-    return chunks
 }
 
 function listPdfFiles(folderPath = DATA_DIR) {
@@ -40,39 +16,19 @@ function listPdfFiles(folderPath = DATA_DIR) {
         .map((fileName) => path.join(folderPath, fileName))
 }
 
-async function ensureVectorSearchIndex() {
-    if (mongoose.connection.readyState !== 1 || !mongoose.connection.db) return false
-    const db = mongoose.connection.db
-    const collection = db.collection('truthlens_embeddings')
-
-    try {
-        const indexes = await collection.listIndexes().toArray()
-        if (indexes.some((item) => item.name === 'truthLensVectorIndex')) return true
-
-        await db.command({
-            createSearchIndexes: 'truthlens_embeddings',
-            indexes: [{
-                name: 'truthLensVectorIndex',
-                type: 'vectorSearch',
-                definition: {
-                    fields: [{ type: 'vector', path: 'embedding', numDimensions: DIMENSIONS, similarity: 'cosine' }],
-                },
-            }],
-        })
-        return true
-    } catch (error) {
-        console.warn('Unable to create Atlas vector-search index:', error.message)
-        return false
-    }
-}
-
 async function extractTextFromPdfBuffer(buffer, fileName = 'uploaded.pdf') {
+    if (!Buffer.isBuffer(buffer) || !buffer.subarray(0, 1024).toString('latin1').includes('%PDF-')) {
+        const error = new Error('The selected file is not a valid PDF.')
+        error.status = 400
+        throw error
+    }
     try {
         const parsed = await pdfParse(buffer)
         return normalizeText(parsed.text || '')
     } catch (error) {
-        console.warn(`Unable to read PDF ${fileName}:`, error.message)
-        return ''
+        const parseError = new Error(`Could not extract text from ${fileName}. The PDF may be scanned, encrypted, or damaged.`)
+        parseError.status = 422
+        throw parseError
     }
 }
 
@@ -89,48 +45,6 @@ async function extractTextFromPdf(filePath) {
     }
 }
 
-async function ingestPdfDocuments({ documents, fileName, sourceType = 'pdf' }) {
-    if (!documents.length) {
-        return { ingestedFiles: 0, chunks: 0, documents: [] }
-    }
-
-    if (mongoose.connection.readyState !== 1) {
-        return { ingestedFiles: 1, chunks: documents.length, documents, warning: 'MongoDB is not connected yet; embeddings were generated but not stored.' }
-    }
-
-    await ensureVectorSearchIndex()
-    const filter = sourceType === 'upload'
-        ? { 'metadata.sourceFile': fileName, 'metadata.sourceType': sourceType }
-        : { 'metadata.sourceType': 'pdf' }
-    await TruthLensEmbedding.deleteMany(filter)
-    if (documents.length) {
-        await TruthLensEmbedding.insertMany(documents, { ordered: false })
-    }
-
-    return { ingestedFiles: 1, chunks: documents.length, documents }
-}
-
-async function buildDocumentsFromText(text, fileName, sourceType = 'pdf') {
-    const chunks = splitIntoChunks(text)
-    const documents = []
-
-    for (let index = 0; index < chunks.length; index += 1) {
-        const chunkText = chunks[index]
-        const embedding = await generateEmbedding(`${fileName}\n${chunkText}`)
-        documents.push({
-            text: chunkText,
-            embedding,
-            metadata: {
-                sourceFile: fileName,
-                chunkIndex: index + 1,
-                sourceType,
-            },
-        })
-    }
-
-    return documents
-}
-
 async function ingestPdfBuffer(buffer, options = {}) {
     const { fileName = 'uploaded.pdf', sourceType = 'upload' } = options
     const text = await extractTextFromPdfBuffer(buffer, fileName)
@@ -138,8 +52,18 @@ async function ingestPdfBuffer(buffer, options = {}) {
         return { ingestedFiles: 1, chunks: 0, documents: [], warning: 'No readable text could be extracted from the PDF.' }
     }
 
-    const documents = await buildDocumentsFromText(text, fileName, sourceType)
-    return ingestPdfDocuments({ documents, fileName, sourceType })
+    const indexed = await storeChunks(text, {
+        documentId: `${sourceType}:${fileName.toLowerCase()}`,
+        title: fileName,
+        version: 'uploaded',
+    })
+    return {
+        ingestedFiles: 1,
+        chunks: indexed.stored,
+        documents: indexed.chunks.map(({ documentId, documentTitle, chunkIndex, text: chunkText }) => ({
+            documentId, documentTitle, chunkIndex, text: chunkText,
+        })),
+    }
 }
 
 async function ingestPdfDirectory(folderPath = DATA_DIR) {
@@ -147,16 +71,26 @@ async function ingestPdfDirectory(folderPath = DATA_DIR) {
     if (!files.length) return { ingestedFiles: 0, chunks: 0, documents: [] }
 
     const documents = []
+    let totalChunks = 0
+    let ingestedFiles = 0
     for (const filePath of files) {
         const text = await extractTextFromPdf(filePath)
         if (!text) continue
 
         const fileName = path.basename(filePath)
-        const fileDocuments = await buildDocumentsFromText(text, fileName, 'pdf')
-        documents.push(...fileDocuments)
+        const indexed = await storeChunks(text, {
+            documentId: `pdf:${fileName.toLowerCase()}`,
+            title: fileName,
+            version: 'uploaded',
+        })
+        totalChunks += indexed.stored
+        ingestedFiles += 1
+        documents.push(...indexed.chunks.map(({ documentId, documentTitle, chunkIndex, text: chunkText }) => ({
+            documentId, documentTitle, chunkIndex, text: chunkText,
+        })))
     }
 
-    return ingestPdfDocuments({ documents, fileName: 'directory', sourceType: 'pdf' })
+    return { ingestedFiles, chunks: totalChunks, documents }
 }
 
-module.exports = { ingestPdfDirectory, ingestPdfBuffer, splitIntoChunks, extractTextFromPdf, listPdfFiles }
+module.exports = { ingestPdfDirectory, ingestPdfBuffer, extractTextFromPdf, listPdfFiles }
