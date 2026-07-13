@@ -7,7 +7,8 @@ credentialSchema.index({ credentialHash: 1 }, { unique: true }); credentialSchem
 
 const complaintSchema = new Schema({
   anonymousReporterKey: hash(), category: { type: String, enum: categories, required: true }, encryptedDescription: { type: String, required: true, select: false }, encryptionIv: { type: String, required: true, select: false }, encryptionAuthTag: { type: String, required: true, select: false }, descriptionFingerprint: hash(),
-  status: { type: String, enum: statuses, default: 'SUBMITTED' }, duplicateOf: objectId('Complaint'), duplicateScore: { type: Number, min: 0, max: 1 }, submittedAt: { type: Date, default: Date.now }, reviewedAt: Date, verifiedAt: Date, rejectedAt: Date, rejectionReasonCode: { type: String, trim: true }, strikeIssued: { type: Boolean, default: false }, strikeId: objectId('Strike'), softDeleted: { type: Boolean, default: false },
+  incidentAt: Date,
+  status: { type: String, enum: statuses, default: 'SUBMITTED' }, duplicateOf: objectId('Complaint'), duplicateScore: { type: Number, min: 0, max: 1 }, truthLensCheckIds: [{ type: String, trim: true }], submittedAt: { type: Date, default: Date.now }, reviewedAt: Date, verifiedAt: Date, rejectedAt: Date, rejectionReasonCode: { type: String, trim: true }, strikeIssued: { type: Boolean, default: false }, strikeId: objectId('Strike'), softDeleted: { type: Boolean, default: false },
 }, options('complaints'))
 complaintSchema.index({ category: 1, status: 1, submittedAt: -1 }); complaintSchema.index({ descriptionFingerprint: 1 }); complaintSchema.index({ strikeIssued: 1, status: 1 }); complaintSchema.index({ submittedAt: -1 })
 

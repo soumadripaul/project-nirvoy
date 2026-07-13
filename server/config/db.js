@@ -7,8 +7,8 @@ const connectDB = async () => {
     return;
   }
   try {
-    await mongoose.connect(uri, { dbName: process.env.MONGODB_DB_NAME || 'nirvoy' });
-    console.log("MongoDB connected");
+    const connection = await mongoose.connect(uri, { dbName: process.env.MONGODB_DB_NAME || 'nirvoy' });
+    console.log(`MongoDB connected to database: ${connection.connection.name}`);
   } catch (error) {
     console.error("MongoDB connection failed:", error.message);
     throw error

@@ -42,7 +42,7 @@ function LoginPage({ onLogin }) {
       setAccessCode(data.accessCode)
       setView('issued')
     } catch (error) {
-      toast.error(error.response?.data?.error || 'Your class roll could not be verified.')
+      toast.error(error.response?.data?.error || 'Could not create your anonymous account.')
     } finally {
       setLoading(false)
     }
@@ -70,7 +70,7 @@ function LoginPage({ onLogin }) {
         <div className="shadow-rings" aria-hidden="true"><i /><i /><i /></div>
         <p className="eyebrow"><span /> CRYPTOGRAPHIC IDENTITY MASKING</p>
         <h1>Your voice.<br />Zero trace.</h1>
-        <p>Your class roll proves eligibility once. A separate secret identity is used for every complaint after that.</p>
+        <p>Your class roll prevents duplicate accounts. A separate secret identity is used for every complaint after signup.</p>
         <div className="trust-row"><FiShield /><span><b>Identity separation</b>Complaints contain the masked identity, never your class roll.</span></div>
       </section>
 
@@ -85,7 +85,7 @@ function LoginPage({ onLogin }) {
               <small>A keyed fingerprint is matched. The secret roll is not stored in readable form.</small>
               <label>Private access code<input value={accessCode} onChange={(event) => setAccessCode(event.target.value.toUpperCase())} type="password" placeholder="XXXX-XXXX-XXXX" autoComplete="current-password" required /></label>
               <button className="primary wide" disabled={loading}>{loading ? 'Verifying…' : <>Verify &amp; continue <FiArrowRight /></>}</button>
-              <button className="signup-button" type="button" onClick={() => setView('signup')}><FiUserPlus /> Sign up with class roll</button>
+              <button className="signup-button" type="button" onClick={() => setView('signup')}><FiUserPlus /> Create anonymous account</button>
               <div className="encrypted-note"><FiLock /> Encrypted connection · 8 hour private session</div>
               <details><summary>Demo access</summary><code>221001 · NIRVOY-01</code></details>
             </form>
@@ -94,12 +94,12 @@ function LoginPage({ onLogin }) {
           {view === 'signup' && <>
             <button className="gateway-back" type="button" onClick={showLogin}><FiArrowLeft /> Back to login</button>
             <p className="step-label">SECURE SIGNUP · 1 OF 2</p>
-            <h2>Verify once.<br />Become unlinkable.</h2>
-            <p className="login-lead">Your class roll is checked against the eligibility register, then cryptographically masked before credentials are issued.</p>
+            <h2>Sign up once.<br />Become unlinkable.</h2>
+            <p className="login-lead">Create a private identity stored in the database as cryptographic hashes, without relying on a preloaded class register.</p>
             <form className="login-card signup-card" onSubmit={submitSignup}>
-              <div className="pipeline-row" aria-label="Secure identity pipeline"><span className="active">1 <b>Verify</b></span><i /><span>2 <b>Mask</b></span><i /><span>3 <b>Issue</b></span></div>
+              <div className="pipeline-row" aria-label="Secure identity pipeline"><span className="active">1 <b>Create</b></span><i /><span>2 <b>Mask</b></span><i /><span>3 <b>Issue</b></span></div>
               <label>Class roll number<input value={classRoll} onChange={(event) => setClassRoll(event.target.value.replace(/\D/g, ''))} inputMode="numeric" placeholder="e.g. 221001" autoComplete="off" minLength="4" maxLength="20" required /></label>
-              <small>Used for eligibility and duplicate prevention only. It is never attached to a complaint.</small>
+              <small>Used for duplicate prevention only. It is never attached to a complaint.</small>
               <div className="signup-security"><FiShield /><span><b>What the server keeps</b>Keyed fingerprints and slow salted hashes—never readable credentials.</span></div>
               <button className="primary wide" disabled={loading}>{loading ? 'Creating secure identity…' : <>Generate private identity <FiKey /></>}</button>
             </form>

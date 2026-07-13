@@ -54,7 +54,15 @@ function ReportPage({ onSubmitted }) {
         <div className="form-section">
           <span className="section-num">02</span>
           <div><h2>Describe what happened</h2><p>Do not include your name, roll number, or details that identify you.</p>
-            <label>Incident date<input type="date" value={form.incidentDate} onChange={(event) => updateForm('incidentDate', event.target.value)} required /></label>
+            <label htmlFor="shadow-incident-date">Incident date</label>
+            <input
+              id="shadow-incident-date"
+              name="incidentDate"
+              type="date"
+              value={form.incidentDate}
+              onInput={(event) => updateForm('incidentDate', event.currentTarget.value)}
+              required
+            />
             <label>Description<textarea rows="6" value={form.description} maxLength="3000" onChange={(event) => updateForm('description', event.target.value)} placeholder="State what happened, where it occurred, and any context a verifier needs…" required /><small>{form.description.length}/3000 · Minimum 20 characters</small></label>
           </div>
         </div>
@@ -68,7 +76,7 @@ function ReportPage({ onSubmitted }) {
         </div>
         <div className="submit-row">
           <div><FiLock /><span><b>Anonymous eligibility credential</b>No identity field is attached to this report.</span></div>
-          <button className="primary" disabled={loading || !form.category || form.description.length < 20}>{loading ? 'Encrypting & submitting…' : <>Submit securely <FiArrowRight /></>}</button>
+          <button className="primary" disabled={loading || !form.category || !form.incidentDate || form.description.trim().length < 20}>{loading ? 'Encrypting & submitting…' : <>Submit securely <FiArrowRight /></>}</button>
         </div>
       </form>
     </div>

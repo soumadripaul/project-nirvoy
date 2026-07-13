@@ -27,13 +27,13 @@ async function signupStudent(request, response, next) {
       return response.status(503).json({ error: 'Secure signup is temporarily unavailable. Please try again shortly.' })
     }
     const classRoll = normalizeCredential(request.body.classRoll)
-    if (!/^\d{4,20}$/.test(classRoll) || !Object.hasOwn(rollAccessMap, classRoll)) {
-      return response.status(403).json({ error: 'This class roll could not be verified against the eligible class register.' })
+    if (!/^\d{4,20}$/.test(classRoll)) {
+      return response.status(400).json({ error: 'Enter a valid class roll containing 4 to 20 digits.' })
     }
 
     const rollFingerprint = createRollFingerprint(classRoll)
-    const existing = await StudentIdentityMapping.findOne({ rollFingerprint }).select('_id').lean()
-    if (existing) {
+    const existing = await StudentIdentityMapping.findOne({ rollFingerprint }).select('_id credentialVersion').lean()
+    if (existing && process.env.NODE_ENV === 'production') {
       return response.status(409).json({ error: 'A secure identity has already been issued for this class roll.' })
     }
 
@@ -48,7 +48,7 @@ async function signupStudent(request, response, next) {
       createRollHash(classRoll),
       hashPrivateAccessCode(credentials.accessCode),
     ])
-    await StudentIdentityMapping.create({
+    const identity = {
       rollHash,
       rollFingerprint,
       secretRollFingerprint,
@@ -56,13 +56,20 @@ async function signupStudent(request, response, next) {
       classCode: process.env.SHADOWSTRIKE_CLASS_CODE || 'NIRVOY-DEMO',
       department: process.env.SHADOWSTRIKE_DEPARTMENT || 'GENERAL',
       academicSession: process.env.SHADOWSTRIKE_ACADEMIC_SESSION || '2026',
+      credentialVersion: (existing?.credentialVersion || 0) + 1,
+      isRevoked: false,
+      eligibilityStatus: 'ELIGIBLE',
       lastCredentialIssuedAt: new Date(),
-    })
+    }
+    if (existing) await StudentIdentityMapping.updateOne({ _id: existing._id }, { $set: identity })
+    else await StudentIdentityMapping.create(identity)
 
     response.status(201).json({
       secretRoll: credentials.secretRoll,
       accessCode: credentials.accessCode,
-      message: 'Save both credentials now. The private access code cannot be shown again.',
+      message: existing
+        ? 'New development credentials issued. Previous credentials are now invalid.'
+        : 'Save both credentials now. The private access code cannot be shown again.',
     })
   } catch (error) {
     if (error?.code === 11000) return response.status(409).json({ error: 'A secure identity has already been issued for this class roll.' })
@@ -88,7 +95,7 @@ async function loginStudent(request, response, next) {
 
   // Keep the original demo credentials available for local presentations.
   if (!rollAccessMap[roll] || rollAccessMap[roll] !== accessCode) {
-    return response.status(401).json({ error: 'Roll number and access code do not match the secure class register.' })
+    return response.status(401).json({ error: 'Secret roll number and private access code do not match.' })
   }
   const anonymousId = pseudonymizeRoll(roll)
   return response.json({ token: issueToken({ role: 'student', sub: anonymousId }), expiresIn: 28800 })
